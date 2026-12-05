@@ -55,7 +55,9 @@ describe('Reveal', () => {
   test('applies delayMs as a transition delay', () => {
     globals.IntersectionObserver = undefined;
     render(<Reveal delayMs={150}>Hello</Reveal>);
-    expect(screen.getByText('Hello')).toHaveStyle({ transitionDelay: '150ms' });
+    // Read the inline style the component sets; jsdom's computed style does not
+    // reliably report transition properties.
+    expect(screen.getByText('Hello').style.transitionDelay).toBe('150ms');
   });
 
   test('starts hidden (motion-safe only) and reveals once on intersection', () => {
