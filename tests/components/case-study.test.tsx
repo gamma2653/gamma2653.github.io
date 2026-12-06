@@ -47,8 +47,8 @@ describe('CaseStudyCard (full)', () => {
   test('links to the covered repositories and the study links in a new tab', () => {
     render(<CaseStudyCard study={study} />);
     const expected: Array<[string, string]> = [
-      ['C1C0 Scheduler repository', 'https://github.com/cornell-cup/c1c0-scheduler'],
-      ['R2 Object Detection repository', 'https://github.com/cornell-cup/r2-object_detection'],
+      ['C1C0 Scheduler repository', 'https://github.com/cornell-cup/c1c0-scheduler/commits/master/?author=gamma2653'],
+      ['R2 Object Detection repository', 'https://github.com/cornell-cup/r2-object_detection/commits/master/?author=gamma2653'],
       ['Team page', 'https://example.com/team'],
     ];
     expect(screen.getAllByRole('link')).toHaveLength(expected.length);
@@ -61,7 +61,7 @@ describe('CaseStudyCard (full)', () => {
   });
 
   test('renders a link once when a study link repeats a covered repository', () => {
-    const repo = 'https://github.com/cornell-cup/c1c0-scheduler';
+    const repo = 'https://github.com/cornell-cup/c1c0-scheduler/commits/master/?author=gamma2653';
     render(<CaseStudyCard study={{ ...study, links: [{ label: 'Scheduler source', href: repo }, ...study.links] }} />);
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs.filter((href) => href === repo)).toHaveLength(1);

@@ -30,7 +30,7 @@ export type Project = {
   startYear?: number;
   /** e.g. 'Cornell Cup Robotics'. */
   org?: string;
-  /** https://github.com/... URL. */
+  /** GitHub URL of the default branch's commits filtered to my authorship: https://github.com/<owner>/<repo>/commits/<branch>/?author=gamma2653. */
   repo?: string;
   /** Other external links. */
   links?: ProjectLink[];
@@ -65,7 +65,7 @@ export const projects: Project[] = [
     tags: ['Python', 'FastAPI', 'Pydantic', 'React', 'TypeScript', 'TanStack', 'Tailwind CSS', 'Qt'],
     year: '2025 - present',
     startYear: 2025,
-    repo: 'https://github.com/gamma2653/CampaignMaster',
+    repo: 'https://github.com/gamma2653/CampaignMaster/commits/main/?author=gamma2653',
     images: [campaign_master_gui1, campaign_master_gui2, campaign_master_gui3, campaign_master1, campaign_master2],
     featured: true,
   },
@@ -79,7 +79,7 @@ export const projects: Project[] = [
     tags: ['TypeScript', 'React', 'Obsidian API'],
     year: '2025 - 2026',
     startYear: 2025,
-    repo: 'https://github.com/gamma2653/habitica-resync',
+    repo: 'https://github.com/gamma2653/habitica-resync/commits/main/?author=gamma2653',
     links: [{ label: 'Original habitica-sync', href: 'https://github.com/SuperChamp234/habitica-sync' }],
     images: [habitica_resync1, habitica_resync2, habitica_resync3],
     featured: true,
@@ -94,7 +94,7 @@ export const projects: Project[] = [
     tags: ['Godot', 'GDScript'],
     year: '2025 - present',
     startYear: 2025,
-    repo: 'https://github.com/gamma2653/Magiteknician',
+    repo: 'https://github.com/gamma2653/Magiteknician/commits/main/?author=gamma2653',
   },
   {
     id: 'openvchange',
@@ -106,7 +106,7 @@ export const projects: Project[] = [
     tags: ['Python', 'Audio DSP'],
     year: '2026',
     startYear: 2026,
-    repo: 'https://github.com/gamma2653/OpenVChange',
+    repo: 'https://github.com/gamma2653/OpenVChange/commits/main/?author=gamma2653',
     links: [{ label: 'Releases', href: 'https://github.com/gamma2653/OpenVChange/releases' }],
   },
   {
@@ -119,7 +119,7 @@ export const projects: Project[] = [
     tags: ['Claude Code', 'Python', 'PowerShell', 'Shell'],
     year: '2026',
     startYear: 2026,
-    repo: 'https://github.com/gamma2653/GammaPluginTk',
+    repo: 'https://github.com/gamma2653/GammaPluginTk/commits/main/?author=gamma2653',
   },
   {
     id: 'tcat-service-journal',
@@ -130,7 +130,7 @@ export const projects: Project[] = [
     tags: ['Python', 'ETL', 'SQL', 'Makefile'],
     year: '2019 - 2023',
     startYear: 2019,
-    repo: 'https://github.com/gamma2653/TCAT_Service_Journal',
+    repo: 'https://github.com/gamma2653/TCAT_Service_Journal/commits/master/?author=gamma2653',
   },
   {
     id: 'storyboard-workshop',
@@ -141,7 +141,7 @@ export const projects: Project[] = [
     tags: ['Java'],
     year: '2018 - 2019',
     startYear: 2018,
-    repo: 'https://github.com/gamma2653/StoryBoardWorkshop',
+    repo: 'https://github.com/gamma2653/StoryBoardWorkshop/commits/master/?author=gamma2653',
     images: [storyboard],
     tier: 'earlier',
   },
@@ -155,7 +155,7 @@ export const projects: Project[] = [
     tags: ['Java', 'Spigot/Bukkit', 'Maven'],
     year: '2016',
     startYear: 2016,
-    repo: 'https://github.com/gamma2653/BlockHider',
+    repo: 'https://github.com/gamma2653/BlockHider/commits/master/?author=gamma2653',
     tier: 'earlier',
   },
 
@@ -170,7 +170,7 @@ export const projects: Project[] = [
     year: '2020 - 2023',
     startYear: 2020,
     org: CORNELL_CUP,
-    repo: 'https://github.com/cornell-cup/c1c0-scheduler',
+    repo: 'https://github.com/cornell-cup/c1c0-scheduler/commits/master/?author=gamma2653',
     images: [c1c0_collage],
     featured: true,
   },
@@ -184,7 +184,7 @@ export const projects: Project[] = [
     year: '2020 - 2023',
     startYear: 2020,
     org: CORNELL_CUP,
-    repo: 'https://github.com/cornell-cup/r2-object_detection',
+    repo: 'https://github.com/cornell-cup/r2-object_detection/commits/master/?author=gamma2653',
     featured: true,
   },
   {
@@ -197,7 +197,7 @@ export const projects: Project[] = [
     year: '2020 - 2023',
     startYear: 2020,
     org: CORNELL_CUP,
-    repo: 'https://github.com/cornell-cup/c1c0-facial-recognition',
+    repo: 'https://github.com/cornell-cup/c1c0-facial-recognition/commits/master/?author=gamma2653',
   },
   {
     id: 'phone-controlled-robot',
@@ -208,7 +208,7 @@ export const projects: Project[] = [
     tags: ['Arduino', 'C++'],
     year: '2020',
     startYear: 2020,
-    repo: 'https://github.com/gamma2653/PhoneControlledRobot',
+    repo: 'https://github.com/gamma2653/PhoneControlledRobot/commits/master/?author=gamma2653',
     links: [
       {
         label: 'Original design',
@@ -226,7 +226,7 @@ export const projects: Project[] = [
     tags: ['Python'],
     year: '2022',
     startYear: 2022,
-    repo: 'https://github.com/gamma2653/c1c0_sounds',
+    repo: 'https://github.com/gamma2653/c1c0_sounds/commits/main/?author=gamma2653',
   },
 
   // Academics
@@ -239,7 +239,7 @@ export const projects: Project[] = [
     tags: ['Python', 'YAML', 'Makefile'],
     year: '2023 - 2024',
     startYear: 2023,
-    repo: 'https://github.com/gamma2653/odorsampling',
+    repo: 'https://github.com/gamma2653/odorsampling/commits/master/?author=gamma2653',
   },
   {
     id: 'baby-lab',
