@@ -56,9 +56,9 @@ describe('Robotics Route (/robotics)', () => {
     const main = await renderMain('/robotics');
     const article = within(main.getAllByRole('article')[0]);
     const expected: Array<[string, string]> = [
-      ['C1C0 Scheduler repository', 'https://github.com/cornell-cup/c1c0-scheduler'],
-      ['R2 Object Detection repository', 'https://github.com/cornell-cup/r2-object_detection'],
-      ['C1C0 Facial Recognition repository', 'https://github.com/cornell-cup/c1c0-facial-recognition'],
+      ['C1C0 Scheduler repository', 'https://github.com/cornell-cup/c1c0-scheduler/commits/master/?author=gamma2653'],
+      ['R2 Object Detection repository', 'https://github.com/cornell-cup/r2-object_detection/commits/master/?author=gamma2653'],
+      ['C1C0 Facial Recognition repository', 'https://github.com/cornell-cup/c1c0-facial-recognition/commits/master/?author=gamma2653'],
       ['C1C0 at Cornell Cup Robotics', 'https://www.cornellcuprobotics.com/projects/c1c0'],
     ];
     for (const [name, href] of expected) {

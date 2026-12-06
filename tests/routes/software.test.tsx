@@ -122,11 +122,11 @@ describe('Software Route (/software)', () => {
     const main = await renderMain('/software');
     expect(main.getByRole('link', { name: 'Campaign Master repository' })).toHaveAttribute(
       'href',
-      'https://github.com/gamma2653/CampaignMaster',
+      'https://github.com/gamma2653/CampaignMaster/commits/main/?author=gamma2653',
     );
     expect(main.getByRole('link', { name: 'OpenVChange' })).toHaveAttribute(
       'href',
-      'https://github.com/gamma2653/OpenVChange',
+      'https://github.com/gamma2653/OpenVChange/commits/main/?author=gamma2653',
     );
   });
 
