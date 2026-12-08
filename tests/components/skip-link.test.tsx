@@ -2,7 +2,8 @@ import { describe, expect, test } from '@rstest/core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Page from '../../src/components/page';
-import SkipLink, { MAIN_CONTENT_ID } from '../../src/components/skip-link';
+import SkipLink from '../../src/components/skip-link';
+import { MAIN_CONTENT_ID } from '../../src/lib/main-content';
 
 function renderWithPage() {
   return render(

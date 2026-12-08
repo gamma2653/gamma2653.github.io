@@ -1,4 +1,4 @@
-export const MAIN_CONTENT_ID = 'main-content';
+import { MAIN_CONTENT_ID } from '../lib/main-content';
 
 /**
  * First tab stop on every page: lets keyboard users jump past the navigation

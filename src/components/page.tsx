@@ -1,4 +1,4 @@
-import { MAIN_CONTENT_ID } from './skip-link';
+import { MAIN_CONTENT_ID } from '../lib/main-content';
 
 type PageProps = {
   children: React.ReactNode;
