@@ -66,11 +66,18 @@ export default function Lab({ serviceUrl = SERVICE_URL }: LabProps) {
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [run, setRun] = useState<Run>({ state: 'idle' });
   const running = useRef<AbortController | null>(null);
+  /** The ready-made network being loaded; a newer choice replaces it. */
+  const choosing = useRef<AbortController | null>(null);
 
   const choose = async (entry: PresetEntry) => {
     running.current?.abort();
+    choosing.current?.abort();
+    const controller = new AbortController();
+    choosing.current = controller;
     try {
-      const loaded = await loadRecorded(entry);
+      const loaded = await loadRecorded(entry, controller.signal);
+      // Another network was chosen while this one loaded: that one wins.
+      if (controller.signal.aborted) return;
       setRecorded(loaded);
       setDescription(loaded.description);
       setJsonText(JSON.stringify(loaded.description, null, 2));
@@ -79,7 +86,10 @@ export default function Lab({ serviceUrl = SERVICE_URL }: LabProps) {
       setRun({ state: 'idle' });
       setLoadError(null);
     } catch {
+      if (controller.signal.aborted) return;
       setLoadError(`The recorded run of "${entry.name}" could not be loaded.`);
+    } finally {
+      if (choosing.current === controller) choosing.current = null;
     }
   };
 
@@ -97,6 +107,7 @@ export default function Lab({ serviceUrl = SERVICE_URL }: LabProps) {
     return () => {
       current = false;
       running.current?.abort();
+      choosing.current?.abort();
     };
     // When the page opens (the service address does not change after that).
   }, [serviceUrl]);
