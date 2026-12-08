@@ -20,7 +20,9 @@ A collection of applications and tools I've built:
 
 - **[Campaign Master](https://github.com/gamma2653/CampaignMaster)** - An AI-enabled companion app for tabletop RPG game masters, built with React, TypeScript, Tailwind CSS, Python, FastAPI, and Pydantic
 - **[Habitica-Resync](https://github.com/gamma2653/habitica-resync)** - An Obsidian plugin that syncs your notes and tasks with Habitica for gamified productivity, built with React, TypeScript, and the Obsidian Plugin API
-- **[Magiteknician](https://github.com/gamma2653/magiteknician)** - A community-driven rhythm game inspired by osu!, built with Godot Engine and GDScript
+- **[Magiteknician](https://github.com/gamma2653/magiteknician)** - A rhythm game about casting spells: strike a spell's runes in order and in rhythm, and duel other casters in real time. Built with Godot Engine and GDScript
+- **[OpenVChange](https://github.com/gamma2653/OpenVChange)** - A real-time voice changer and audio router for Windows, with a chain of effects from a noise gate to pitch and formant shifting, built with Python
+- **[GammaPluginTk](https://github.com/gamma2653/GammaPluginTk)** - A small Claude Code plugin marketplace with a format-on-edit hook, a statusline, and review, research and build plugins, built with Python, PowerShell and Shell
 - **[StoryBoardWorkshop](https://github.com/gamma2653/StoryBoardWorkshop)** - A creative tool for storytelling and storyboard planning, built with Java
 - **[BlockHider](https://github.com/gamma2653/BlockHider)** - A Minecraft plugin that adds hide-and-seek gameplay, built with Java and the Spigot/Bukkit API
 - **[TCAT Service Journal](https://github.com/gamma2653/TCAT_Service_Journal)** - A data analysis framework for transit bus activity patterns using Python and ETL pipelines
@@ -49,12 +51,12 @@ Learn about my journey from the Bronx to Cornell University, my education, profe
 
 ### Contact
 
-Get in touch through the [contact form](https://gamma2653.github.io/) or connect with me on [LinkedIn](https://www.linkedin.com/in/cdejesus26/) and [GitHub](https://github.com/gamma2653).
+Get in touch through the [contact form](https://gamma2653.github.io/#/contact) or connect with me on [LinkedIn](https://www.linkedin.com/in/cdejesus26/) and [GitHub](https://github.com/gamma2653).
 
 ## Tech Stack
 
 - **Framework:** [React 19](https://react.dev/) with [TypeScript](https://www.typescriptlang.org/)
-- **Routing:** [TanStack Router](https://tanstack.com/router) (file-based routing with memory history for GitHub Pages compatibility)
+- **Routing:** [TanStack Router](https://tanstack.com/router) (file-based routing with hash history, so deep links and refresh work on GitHub Pages)
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) with dark mode support
 - **UI Components:** [Headless UI](https://headlessui.com/) and [Heroicons](https://heroicons.com/)
 - **Bundler:** [Rsbuild](https://rsbuild.dev/) (Rspack-based)
