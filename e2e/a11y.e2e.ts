@@ -27,8 +27,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test.skip(isMobile, 'keyboard focus is checked on desktop');
       await page.goto(url('/'));
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      // Tab through the nav: every stop must show a focus outline.
-      for (const name of ['Christopher De Jesus', 'About', 'Projects']) {
+      // Tab through the skip link and the nav: every stop must show a focus outline.
+      for (const name of ['Skip to main content', 'Christopher De Jesus', 'About', 'Projects']) {
         await page.keyboard.press('Tab');
         const focused = await page.evaluate(() => {
           const element = document.activeElement as HTMLElement;
@@ -36,6 +36,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
         });
         expect(focused).toEqual({ text: name, outline: 'solid' });
       }
+    });
+
+    test('the skip link moves focus past the nav without changing the route', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'keyboard focus is checked on desktop');
+      await page.goto(url('/about'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const before = page.url();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('main')).toBeFocused();
+      expect(page.url()).toBe(before);
     });
   });
 }

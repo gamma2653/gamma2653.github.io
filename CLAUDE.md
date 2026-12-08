@@ -54,6 +54,7 @@ Key routes:
 
 **Layout Components** (in `src/components/`):
 - `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and an in-flow footer with the computed year
+- `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
 - `collage.tsx` - Image collage component for project showcases
 - `container.tsx` - General container component
