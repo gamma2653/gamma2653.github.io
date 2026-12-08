@@ -52,9 +52,10 @@ export default function Navbar() {
               activeOptions={{ exact: true }}
               className="flex items-center gap-2 text-gray-900 dark:text-gray-100 hover:text-gray-900 dark:hover:text-gray-100"
             >
-              <img src={favicon} alt="Logo" className="h-8 w-8 block dark:hidden" />
-              <img src={faviconDark} alt="Logo" className="h-8 w-8 hidden dark:block" />
-              <span className="hidden sm:inline font-display text-base font-semibold">
+              <img src={favicon} alt="" className="h-8 w-8 block dark:hidden" />
+              <img src={faviconDark} alt="" className="h-8 w-8 hidden dark:block" />
+              {/* Visually hidden below sm but still read out, so the link is always named. */}
+              <span className="sr-only sm:not-sr-only font-display text-base font-semibold">
                 Christopher De Jesus
               </span>
             </Link>

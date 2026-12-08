@@ -45,12 +45,21 @@ describe('Navbar', () => {
 
   test('brand links home and carries the logo pair', async () => {
     renderNav();
-    const logos = await screen.findAllByAltText('Logo');
-    expect(logos).toHaveLength(2);
-    const brand = logos[0].closest('a');
+    const brand = await screen.findByRole('link', { name: 'Christopher De Jesus' });
     expect(brand).toHaveAttribute('href', '/');
-    expect(brand).toHaveTextContent('Christopher De Jesus');
-    expect(brand).toContainElement(logos[1]);
+    const logos = brand.querySelectorAll('img');
+    expect(logos).toHaveLength(2);
+    for (const logo of logos) {
+      expect(logo).toHaveAttribute('alt', '');
+    }
+  });
+
+  test('brand name stays readable when it is visually hidden below sm', async () => {
+    renderNav();
+    const brand = await screen.findByRole('link', { name: 'Christopher De Jesus' });
+    const name = within(brand).getByText('Christopher De Jesus');
+    expect(name).toHaveClass('sr-only', 'sm:not-sr-only');
+    expect(name).not.toHaveClass('hidden');
   });
 
   test('renders About and Contact links', async () => {
@@ -131,7 +140,7 @@ describe('Navbar', () => {
       'page',
     );
     expect(screen.getByRole('link', { name: 'Contact' })).not.toHaveAttribute('aria-current');
-    expect(screen.getAllByAltText('Logo')[0].closest('a')).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Christopher De Jesus' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: 'Projects' })).not.toHaveAttribute('data-status');
   });
 
