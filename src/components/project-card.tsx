@@ -3,12 +3,11 @@ import { CATEGORY_LABELS, type Project } from '../data/projects';
 import Card from './card';
 import ImageModal from './image-modal';
 import Tag from './tag';
+import { externalLink } from '../lib/external-link';
 
 type ProjectCardProps = {
   project: Project;
 }
-
-const externalLink = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 export default function ProjectCard({ project }: ProjectCardProps) {
   const { title, tagline, blurb, category, tags, year, org, repo, links = [], images = [] } = project;
