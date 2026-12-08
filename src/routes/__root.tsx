@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { HeadContent, Outlet, createRootRoute } from '@tanstack/react-router'
 import '../styles.css'
 import Navbar from '../components/nav';
+import SkipLink from '../components/skip-link';
 import { SITE } from '../lib/site';
 
 // Dev-only: the dynamic import sits behind a build-time constant, so the
@@ -26,6 +27,7 @@ function RootComponent() {
   return (
     <>
       <HeadContent />
+      <SkipLink />
       <Navbar />
       <Outlet />
       {RouterDevtools && (

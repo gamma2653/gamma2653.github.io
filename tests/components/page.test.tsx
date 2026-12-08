@@ -23,6 +23,13 @@ describe('Page', () => {
     expect(main).toHaveClass('max-w-5xl');
   });
 
+  test('main is the skip link target and can take focus', () => {
+    render(<Page>content</Page>);
+    const main = screen.getByRole('main');
+    expect(main).toHaveAttribute('id', 'main-content');
+    expect(main).toHaveAttribute('tabindex', '-1');
+  });
+
   test('page-in animation is motion-safe only', () => {
     render(<Page>content</Page>);
     const main = screen.getByRole('main');
