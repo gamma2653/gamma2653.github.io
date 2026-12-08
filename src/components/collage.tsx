@@ -5,114 +5,54 @@ type CollageProps = {
     imgs: string[];
 }
 
+// Tailwind only generates classes it can see written out in full, so the
+// grid layouts are listed as static strings rather than built from the count.
+function gridClasses(count: number): string {
+    if (count >= 3) return 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4';
+    if (count === 2) return 'grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4';
+    return 'grid grid-cols-1 gap-3 sm:gap-4';
+}
+
 const Collage = ({ imgs }: CollageProps) => {
     const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
-    const img_count = imgs.length;
-    // const cols = img_count >= 3 ? 3 : img_count;
-    // console.log(`Rendering collage with ${img_count} images in ${cols} columns.`);
 
-    const handleImageClick = (img: string, index: number) => {
-        setSelectedImage({ src: img, alt: `Collage Image ${index + 1}` });
-    };
-
-    const closeModal = () => {
-        setSelectedImage(null);
-    };
-    // return (
-    //     <div>
-    //         <div className={`grid grid-cols-${cols} gap-4`}>
-    //             {imgs.map((img, index) => (
-    //                 <div>
-    //                     <img key={index} src={img} alt={`Collage Image ${index + 1}`} className="h-auto w-full rounded-lg shadow-md" />
-    //                 </div>
-    //             ))}
-    //         </div>
-    //     </div>
-    // );
-    // For some reason, Tailwind doesn't support dynamic grid-cols-{n}, so we have to hardcode the layouts.
-    if (img_count >= 3) {
-        return (
-            <>
-                <div>
-                    <div className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4`}>
-                        {imgs.map((img, index) => (
-                            <div key={index}>
-                                <img
-                                    src={img}
-                                    alt={`Collage Image ${index + 1}`}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-auto w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity"
-                                    onClick={() => handleImageClick(img, index)}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <ImageModal
-                    isOpen={selectedImage !== null}
-                    onClose={closeModal}
-                    imageSrc={selectedImage?.src ?? null}
-                    imageAlt={selectedImage?.alt || ''}
-                />
-            </>
-        );
-    } else if (img_count === 2) {
-        return (
-            <>
-                <div>
-                    <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4`}>
-                        {imgs.map((img, index) => (
-                            <div key={index}>
-                                <img
-                                    src={img}
-                                    alt={`Collage Image ${index + 1}`}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-auto w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity"
-                                    onClick={() => handleImageClick(img, index)}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <ImageModal
-                    isOpen={selectedImage !== null}
-                    onClose={closeModal}
-                    imageSrc={selectedImage?.src ?? null}
-                    imageAlt={selectedImage?.alt || ''}
-                />
-            </>
-        );
-    } else if (img_count === 1) {
-        return (
-            <>
-                <div>
-                    <div className={`grid grid-cols-1 gap-3 sm:gap-4`}>
-                        {imgs.map((img, index) => (
-                            <div key={index}>
-                                <img
-                                    src={img}
-                                    alt={`Collage Image ${index + 1}`}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-auto w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity"
-                                    onClick={() => handleImageClick(img, index)}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                <ImageModal
-                    isOpen={selectedImage !== null}
-                    onClose={closeModal}
-                    imageSrc={selectedImage?.src ?? null}
-                    imageAlt={selectedImage?.alt || ''}
-                />
-            </>
-        );
-    } else {
+    if (imgs.length === 0) {
         return <div>No images to display.</div>;
     }
+
+    const altFor = (index: number) => `Collage Image ${index + 1}`;
+
+    return (
+        <>
+            <div>
+                <div className={gridClasses(imgs.length)}>
+                    {imgs.map((img, index) => (
+                        <div key={index}>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedImage({ src: img, alt: altFor(index) })}
+                                aria-label={`View ${altFor(index)}`}
+                                className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                            >
+                                <img
+                                    src={img}
+                                    alt={altFor(index)}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="h-auto w-full rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity"
+                                />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <ImageModal
+                isOpen={selectedImage !== null}
+                onClose={() => setSelectedImage(null)}
+                imageSrc={selectedImage?.src ?? null}
+                imageAlt={selectedImage?.alt || ''}
+            />
+        </>
+    );
 }
 export default Collage;
