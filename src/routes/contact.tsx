@@ -2,6 +2,7 @@ import { pageTitle } from '../lib/site';
 import { createFileRoute } from '@tanstack/react-router'
 import Page from '../components/page';
 import { LINKS } from '../data/links';
+import { externalLink } from '../lib/external-link';
 import Card from '../components/card';
 import PageHeader from '../components/page-header';
 
@@ -36,8 +37,7 @@ function RouteComponent() {
         <Card as="li" interactive className="relative border-accent-500 dark:border-accent-400">
           <a
             href={LINKS.contactForm}
-            target="_blank"
-            rel="noopener noreferrer"
+            {...externalLink}
             className="block text-lg sm:text-xl font-semibold no-underline after:absolute after:inset-0 after:rounded-xl"
           >
             Send me a message
@@ -51,8 +51,7 @@ function RouteComponent() {
           <Card key={option.name} as="li" interactive className="relative">
             <a
               href={option.href}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...externalLink}
               className="block text-lg font-semibold no-underline text-gray-900 hover:text-accent-700 dark:text-white dark:hover:text-accent-300 after:absolute after:inset-0 after:rounded-xl"
             >
               {option.name}

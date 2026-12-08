@@ -1,5 +1,6 @@
 import { dateRange, type ResumeProject } from '../data/resume';
 import Emphasis from './emphasis';
+import { externalLink } from '../lib/external-link';
 
 type ResumeProjectsProps = {
   projects: ResumeProject[];
@@ -16,7 +17,7 @@ export default function ResumeProjects({ projects }: ResumeProjectsProps) {
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <h4 className="font-bold">
                 {project.url ? (
-                  <a href={project.url} target="_blank" rel="noopener noreferrer">
+                  <a href={project.url} {...externalLink}>
                     {project.name}
                   </a>
                 ) : (
@@ -29,7 +30,7 @@ export default function ResumeProjects({ projects }: ResumeProjectsProps) {
                   {project.repos.map((repo, index) => (
                     <span key={repo.url}>
                       {index > 0 && ' | '}
-                      <a href={repo.url} target="_blank" rel="noopener noreferrer">
+                      <a href={repo.url} {...externalLink}>
                         {repo.label}
                       </a>
                     </span>

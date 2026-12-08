@@ -1,5 +1,6 @@
 import { dateRange, type Role } from '../data/resume';
 import Emphasis from './emphasis';
+import { externalLink } from '../lib/external-link';
 
 type ExperienceListProps = {
   roles: Role[];
@@ -26,7 +27,7 @@ export default function ExperienceList({ roles }: ExperienceListProps) {
                 {note && <em className="font-normal"> ({note})</em>}
                 {', '}
                 {role.url ? (
-                  <a href={role.url} target="_blank" rel="noopener noreferrer">
+                  <a href={role.url} {...externalLink}>
                     {role.company}
                   </a>
                 ) : (

@@ -10,6 +10,7 @@ import ResumeProjects from '../components/resume-projects';
 import SkillGroups from '../components/skill-groups';
 import PrintResumeButton from '../components/print-resume-button';
 import { LINKS } from '../data/links';
+import { externalLink } from '../lib/external-link';
 import { activities, currentRoles, education, experience, resumeProjects, type Role } from '../data/resume';
 
 export const Route = createFileRoute('/about')({
@@ -100,7 +101,7 @@ function RouteComponent() {
                 {[SITE.url, LINKS.github, LINKS.linkedin].map((href, index) => (
                   <span key={href}>
                     {index > 0 && <span aria-hidden="true">⬥ </span>}
-                    <a href={href} target="_blank" rel="noopener noreferrer">{href}</a>
+                    <a href={href} {...externalLink}>{href}</a>
                   </span>
                 ))}
               </p>
@@ -173,8 +174,7 @@ function RouteComponent() {
           <div className="flex gap-4 flex-wrap">
             <a
               href={LINKS.github}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...externalLink}
               className="inline-flex items-center gap-2 px-6 py-3 no-underline bg-gray-800 dark:bg-gray-700 text-white rounded-lg hover:bg-gray-700 dark:hover:bg-gray-600 transition-colors shadow-md"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -184,8 +184,7 @@ function RouteComponent() {
             </a>
             <a
               href={LINKS.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...externalLink}
               className="inline-flex items-center gap-2 px-6 py-3 no-underline bg-accent-700 text-white rounded-lg hover:bg-accent-800 dark:hover:bg-accent-600 transition-colors shadow-md"
             >
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
