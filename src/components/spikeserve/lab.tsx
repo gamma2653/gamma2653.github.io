@@ -20,8 +20,8 @@ import {
   type RecordedIndex,
   type RunResult,
 } from '../../lib/spikeserve';
+import { externalLink } from '../../lib/external-link';
 
-const externalLink = { target: '_blank', rel: 'noopener noreferrer' } as const;
 const PAPER = 'https://arxiv.org/abs/1903.02504';
 const SAPICORE = 'https://github.com/cplab/sapicore';
 /** The preset the page opens on. */

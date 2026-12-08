@@ -6,6 +6,7 @@ import { caseStudies } from '../data/case-studies';
 import { LINKS } from '../data/links';
 import type { ProjectCategory } from '../data/projects';
 import { currentRoles } from '../data/resume';
+import { externalLink } from '../lib/external-link';
 // The only photograph of the owner in the repo. Swapping in a headshot is a one-import change.
 import portrait from '../assets/images/butter_tasty.webp';
 import storyboard from '../assets/images/portfolio/storyboard.webp';
@@ -17,8 +18,6 @@ const CATEGORY_ENTRIES: { category: ProjectCategory; image: string }[] = [
   { category: 'robotics', image: c1c0_collage },
   { category: 'academics', image: bluestamp_collage },
 ];
-
-const externalLink = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const sectionHeading = 'font-display text-xl sm:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6';
 const button =

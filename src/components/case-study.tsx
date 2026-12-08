@@ -5,13 +5,12 @@ import type { ProjectLink } from '../data/projects';
 import Card from './card';
 import Collage from './collage';
 import Tag from './tag';
+import { externalLink } from '../lib/external-link';
 
 type CaseStudyCardProps = {
   study: CaseStudy;
   variant?: 'full' | 'compact';
 }
-
-const externalLink = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const COMPACT_TAG_LIMIT = 4;
 

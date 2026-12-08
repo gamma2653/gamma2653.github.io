@@ -6,6 +6,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { routeTree } from '../../src/routeTree.gen';
+import { LINKS } from '../../src/data/links';
 
 function renderRoute(path: string) {
   const router = createRouter({
@@ -31,6 +32,14 @@ describe('Root layout', () => {
     const main = screen.getByRole('main');
     expect(link.getAttribute('href')).toBe(`#${main.id}`);
     expect(link.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('external links are described as opening in a new tab', async () => {
+    renderRoute('/');
+    const links = await screen.findAllByRole('link', { name: 'GitHub' });
+    const github = links.find((link) => link.getAttribute('href') === LINKS.github);
+    expect(github).toBeDefined();
+    expect(github).toHaveAccessibleDescription('Opens in a new tab');
   });
 
   test('does not render a stale /favicon.png icon link', async () => {

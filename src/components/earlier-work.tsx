@@ -1,11 +1,10 @@
 import type { Project } from '../data/projects';
 import Tag from './tag';
+import { externalLink } from '../lib/external-link';
 
 type EarlierWorkProps = {
   projects: Project[];
 }
-
-const externalLink = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 /** A compact row for older projects: no thumbnails and no cards. */
 export default function EarlierWork({ projects }: EarlierWorkProps) {
