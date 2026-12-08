@@ -57,7 +57,7 @@ Key routes:
 - `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and an in-flow footer with the computed year
 - `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
-- `collage.tsx` - Image collage component for project showcases
+- `collage.tsx` - Image collage component for project showcases; the enlarged view (`ImageModal`) steps through its images with Previous/Next and the arrow keys
 - `container.tsx` - General container component
 - `image.tsx` - Image wrapper utilities
 - `image-modal.tsx` - `ImageModal` shows one enlarged image in a dialog; optional `onPrevious`/`onNext` add Previous/Next image buttons and the Left/Right arrow keys

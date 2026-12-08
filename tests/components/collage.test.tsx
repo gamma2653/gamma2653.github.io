@@ -1,5 +1,5 @@
 import { expect, test, describe } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Collage from '../../src/components/collage';
 
@@ -89,5 +89,48 @@ describe('Collage', () => {
     await user.keyboard('{Enter}');
     const dialog = screen.getByRole('dialog');
     expect(dialog.querySelector('img')).toHaveAttribute('src', '/img2.jpg');
+  });
+
+  test('next and previous step through the images without going past the ends', async () => {
+    render(<Collage imgs={['/img1.jpg', '/img2.jpg', '/img3.jpg']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'View Collage Image 1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next image' }));
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/img2.jpg');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next image' }));
+    const last = dialog.querySelector('img');
+    expect(last).toHaveAttribute('src', '/img3.jpg');
+    expect(last).toHaveAttribute('alt', 'Collage Image 3');
+    expect(within(dialog).queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Previous image' }));
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/img2.jpg');
+  });
+
+  test('arrow keys step through the images', async () => {
+    render(<Collage imgs={['/img1.jpg', '/img2.jpg', '/img3.jpg']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'View Collage Image 2' }));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.keyDown(dialog.querySelector('img')!, { key: 'ArrowRight' });
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/img3.jpg');
+
+    fireEvent.keyDown(dialog.querySelector('img')!, { key: 'ArrowRight' });
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/img3.jpg');
+
+    fireEvent.keyDown(dialog.querySelector('img')!, { key: 'ArrowLeft' });
+    fireEvent.keyDown(dialog.querySelector('img')!, { key: 'ArrowLeft' });
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/img1.jpg');
+  });
+
+  test('a single image has no previous or next buttons', async () => {
+    render(<Collage imgs={['/img1.jpg']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'View Collage Image 1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
   });
 });

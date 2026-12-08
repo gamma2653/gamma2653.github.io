@@ -14,7 +14,7 @@ function gridClasses(count: number): string {
 }
 
 const Collage = ({ imgs }: CollageProps) => {
-    const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
+    const [openIndex, setOpenIndex] = useState<number | null>(null);
 
     if (imgs.length === 0) {
         return <div>No images to display.</div>;
@@ -30,7 +30,7 @@ const Collage = ({ imgs }: CollageProps) => {
                         <div key={index}>
                             <button
                                 type="button"
-                                onClick={() => setSelectedImage({ src: img, alt: altFor(index) })}
+                                onClick={() => setOpenIndex(index)}
                                 aria-label={`View ${altFor(index)}`}
                                 className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
                             >
@@ -47,10 +47,14 @@ const Collage = ({ imgs }: CollageProps) => {
                 </div>
             </div>
             <ImageModal
-                isOpen={selectedImage !== null}
-                onClose={() => setSelectedImage(null)}
-                imageSrc={selectedImage?.src ?? null}
-                imageAlt={selectedImage?.alt || ''}
+                isOpen={openIndex !== null}
+                onClose={() => setOpenIndex(null)}
+                imageSrc={openIndex !== null ? imgs[openIndex] : null}
+                imageAlt={openIndex !== null ? altFor(openIndex) : ''}
+                onPrevious={openIndex !== null && openIndex > 0 ? () => setOpenIndex(openIndex - 1) : undefined}
+                onNext={
+                    openIndex !== null && openIndex < imgs.length - 1 ? () => setOpenIndex(openIndex + 1) : undefined
+                }
             />
         </>
     );
