@@ -109,6 +109,49 @@ describe('ProjectCard', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/one.webp');
   });
+
+  test('next and previous step through the screenshots without going past the ends', async () => {
+    render(<ProjectCard project={base} />);
+    fireEvent.click(screen.getByRole('button', { name: 'View Sample Project screenshot 1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next image' }));
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/two.webp');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next image' }));
+    const last = within(dialog).getByRole('img');
+    expect(last).toHaveAttribute('src', '/three.webp');
+    expect(last).toHaveAttribute('alt', 'Sample Project screenshot 3');
+    expect(within(dialog).queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Previous image' }));
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/two.webp');
+  });
+
+  test('arrow keys step through the screenshots', async () => {
+    render(<ProjectCard project={base} />);
+    fireEvent.click(screen.getByRole('button', { name: 'View Sample Project screenshot 2' }));
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.keyDown(within(dialog).getByRole('img'), { key: 'ArrowRight' });
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/three.webp');
+
+    fireEvent.keyDown(within(dialog).getByRole('img'), { key: 'ArrowRight' });
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/three.webp');
+
+    fireEvent.keyDown(within(dialog).getByRole('img'), { key: 'ArrowLeft' });
+    fireEvent.keyDown(within(dialog).getByRole('img'), { key: 'ArrowLeft' });
+    expect(within(dialog).getByRole('img')).toHaveAttribute('src', '/one.webp');
+  });
+
+  test('a single image has no previous or next buttons', async () => {
+    render(<ProjectCard project={{ ...base, images: ['/one.webp'] }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'View Sample Project screenshot 1' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByRole('button', { name: 'Previous image' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Next image' })).not.toBeInTheDocument();
+  });
 });
 
 describe('ProjectGrid', () => {

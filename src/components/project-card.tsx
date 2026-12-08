@@ -14,6 +14,8 @@ export default function ProjectCard({ project }: ProjectCardProps) {
   const { title, tagline, blurb, category, tags, year, org, repo, links = [], images = [] } = project;
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const imageAlt = (index: number) => `${title} screenshot ${index + 1}`;
+  const showPrevious = openIndex !== null && openIndex > 0;
+  const showNext = openIndex !== null && openIndex < images.length - 1;
   const meta = [org, year].filter(Boolean).join(' · ');
 
   return (
@@ -111,6 +113,8 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         onClose={() => setOpenIndex(null)}
         imageSrc={openIndex !== null ? images[openIndex] : null}
         imageAlt={openIndex !== null ? imageAlt(openIndex) : ''}
+        onPrevious={showPrevious ? () => setOpenIndex(openIndex - 1) : undefined}
+        onNext={showNext ? () => setOpenIndex(openIndex + 1) : undefined}
       />
     </Card>
   );

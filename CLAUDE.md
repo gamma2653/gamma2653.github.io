@@ -57,14 +57,15 @@ Key routes:
 - `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and an in-flow footer with the computed year
 - `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
-- `collage.tsx` - Image collage component for project showcases
+- `collage.tsx` - Image collage component for project showcases; the enlarged view (`ImageModal`) steps through its images with Previous/Next and the arrow keys
 - `container.tsx` - General container component
 - `image.tsx` - Image wrapper utilities
+- `image-modal.tsx` - `ImageModal` shows one enlarged image in a dialog; optional `onPrevious`/`onNext` add Previous/Next image buttons and the Left/Right arrow keys
 - `card.tsx` - `Card` surface (`as`, `interactive` hover lift, `reveal` on by default); with `reveal` the `as` tag is a `Reveal` wrapper around the surface
 - `reveal.tsx` - `Reveal` fades/slides content in once on first intersection (uses `src/lib/use-in-view.ts`); shows content immediately without IntersectionObserver or under reduced motion
 - `page-header.tsx` - `PageHeader` renders the page `h1` plus an optional lead paragraph block
 - `tag.tsx` - `Tag` small rounded accent chip used for technology labels
-- `project-card.tsx` - `ProjectCard` renders one `Project` as an interactive `Card` (thumbnail or category placeholder, screenshot strip opening `ImageModal`, tags, repository and other links)
+- `project-card.tsx` - `ProjectCard` renders one `Project` as an interactive `Card` (thumbnail or category placeholder, screenshot strip opening `ImageModal`, which steps through the screenshots with Previous/Next, tags, repository and other links)
 - `category-card.tsx` - `CategoryCard` is a `Link` to a category page wrapping an interactive `Card` (image, label, project count); used on the home page
 - `case-study.tsx` - `CaseStudyCard` renders a `CaseStudy` either `full` (problem / what I built / outcome, on category pages) or `compact` (thumbnail, summary and a link to the category page, on the home page)
 - `earlier-work.tsx` - `EarlierWork` compact row of projects with `tier: 'earlier'`
