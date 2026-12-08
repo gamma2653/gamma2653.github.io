@@ -34,6 +34,7 @@ export function renderWithRouter(
     createRoute({ getParentRoute: () => rootRoute, path: '/robotics' }),
     createRoute({ getParentRoute: () => rootRoute, path: '/academics' }),
     createRoute({ getParentRoute: () => rootRoute, path: '/contact' }),
+    createRoute({ getParentRoute: () => rootRoute, path: '/spikeserve' }),
   ];
 
   const routeTree = rootRoute.addChildren(childRoutes);

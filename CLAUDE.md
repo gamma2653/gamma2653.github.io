@@ -49,6 +49,7 @@ Key routes:
 - `/about` - About page: narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
 - `/software`, `/robotics`, `/academics` - Project category pages
 - `/contact` - Contact page
+- `/spikeserve` - SpikeServe: an interactive page where a visitor builds a spiking neural network and sees what it does. Not in the nav; linked from a card at the top of `/academics`
 
 ### Component Structure
 
@@ -72,6 +73,14 @@ Key routes:
 - `skill-groups.tsx` - `SkillGroups` renders the resume's skills as one line per group
 - `print-resume-button.tsx` - `PrintResumeButton` calls `window.print()` to print/save the About resume region
 - `project-grid.tsx` - `ProjectGrid` lays `ProjectCard`s out in a responsive grid (1 column, 2 from `sm`, 3 from `lg`)
+
+**SpikeServe page** (in `src/components/spikeserve/`, client in `src/lib/spikeserve.ts`):
+- `lab.tsx` - `Lab` is the whole page body: ready-made networks, the editor (form or JSON), the Run button and the results. Takes `serviceUrl` so tests can give it a service
+- `builder.tsx` - `Builder` is the form view of a network description (layers, connections, input currents, run settings). It leaves alone whatever it does not edit (a `world`, a `plasticity`, world-driven inputs)
+- `results.tsx` - `Results` shows a run: a table per layer, a canvas raster per layer, a ring's bump against the true heading, and learned weights
+- Recorded runs live in `public/spikeserve/` (`index.json` plus one file per preset). They are generated, not written by hand: run `python -m spikeserve record -o public/spikeserve` in the SpikeServe repository and commit the result. `scripts/check-dist.mjs` budgets them separately from the rest of `dist/`
+- The live service is optional. Its address is the build-time variable `PUBLIC_SPIKESERVE_URL` (no trailing slash); when it is unset or the service does not answer, the page shows recorded runs only. It must be an `https` address in production, and the service's CORS list must include `https://gamma2653.github.io`
+- A description is checked by the service, not by the page: `problems()` in `src/lib/spikeserve.ts` only catches what can be said at once
 
 ### Data
 

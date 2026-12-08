@@ -7,6 +7,7 @@ export const PAGES = [
   { path: '/robotics', title: 'Robotics | Christopher De Jesus', heading: 'Robotics' },
   { path: '/academics', title: 'Academics & Research | Christopher De Jesus', heading: 'Academic & Research Projects' },
   { path: '/contact', title: 'Contact | Christopher De Jesus', heading: 'Get in Touch' },
+  { path: '/spikeserve', title: 'SpikeServe | Christopher De Jesus', heading: 'SpikeServe: build a spiking network' },
 ] as const;
 
 /** Hash-history URL for a route (`/about` is served as `/#/about`). */
