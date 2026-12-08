@@ -24,6 +24,7 @@ const cases: Array<[string, string]> = [
   ['/robotics', pageTitle('Robotics')],
   ['/academics', pageTitle('Academics & Research')],
   ['/contact', pageTitle('Contact')],
+  ['/spikeserve', pageTitle('SpikeServe')],
 ];
 
 describe('Route document titles', () => {

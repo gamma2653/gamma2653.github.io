@@ -3,7 +3,7 @@
 // crawlers and browsers need, nothing dev-only shipped, and sizes stay in budget.
 // Usage: npm run build && npm run check:dist
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, join, relative } from 'node:path';
+import { extname, join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
@@ -14,7 +14,10 @@ const BUDGETS = {
   initialJsGzip: 160 * KB, // scripts in index.html, gzipped
   initialCssGzip: 12 * KB,
   largestImage: 250 * KB,
-  total: 1700 * KB,
+  total: 1700 * KB, // everything but the recorded runs below
+  // public/spikeserve/: recorded simulation results the SpikeServe page fetches
+  // one at a time, on request. Never part of a page load.
+  recordedRuns: 1500 * KB,
 };
 
 const errors = [];
@@ -93,11 +96,15 @@ const initialCss = [...html.matchAll(/<link[^>]*href="([^"]+\.css)"/g)].map(([, 
 const images = files.filter((path) => /\.(png|jpe?g|webp|avif|gif|svg)$/.test(path));
 const largestImage = images.reduce((largest, path) => (statSync(path).size > statSync(largest).size ? path : largest));
 
+const isRecordedRun = (path) => relative(DIST, path).split(sep)[0] === 'spikeserve';
+const sizeOf = (paths) => paths.reduce((sum, path) => sum + statSync(path).size, 0);
+
 const measured = [
   ['Initial JS (gzip)', gzipOf(initialJs), BUDGETS.initialJsGzip],
   ['Initial CSS (gzip)', gzipOf(initialCss), BUDGETS.initialCssGzip],
   [`Largest image (${relative(DIST, largestImage)})`, statSync(largestImage).size, BUDGETS.largestImage],
-  ['Total dist/', files.reduce((sum, path) => sum + statSync(path).size, 0), BUDGETS.total],
+  ['Total dist/ without recorded runs', sizeOf(files.filter((path) => !isRecordedRun(path))), BUDGETS.total],
+  ['Recorded runs (dist/spikeserve/)', sizeOf(files.filter(isRecordedRun)), BUDGETS.recordedRuns],
 ];
 for (const [label, size, budget] of measured) {
   console.log(`${size > budget ? '✗' : '✓'} ${label}: ${kb(size)} (budget ${kb(budget)})`);

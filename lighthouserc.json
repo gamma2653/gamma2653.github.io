@@ -8,7 +8,8 @@
         "http://localhost/#/software",
         "http://localhost/#/robotics",
         "http://localhost/#/academics",
-        "http://localhost/#/contact"
+        "http://localhost/#/contact",
+        "http://localhost/#/spikeserve"
       ],
       "numberOfRuns": 1
     },

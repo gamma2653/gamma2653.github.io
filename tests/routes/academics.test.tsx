@@ -54,6 +54,11 @@ describe('Academics Route (/academics)', () => {
     );
   });
 
+  test('links to the SpikeServe page with a router link', async () => {
+    const main = await renderMain('/academics');
+    expect(main.getByRole('link', { name: 'SpikeServe: build a spiking network' })).toHaveAttribute('href', '/spikeserve');
+  });
+
   test('renders footer', async () => {
     renderRoute('/academics');
     expect(await screen.findByText(/All rights reserved/)).toBeInTheDocument();
