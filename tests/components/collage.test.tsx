@@ -72,4 +72,22 @@ describe('Collage', () => {
     await userEvent.click(screen.getByLabelText('Close modal'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  test('each image is a button named after it', () => {
+    render(<Collage imgs={['/img1.jpg', '/img2.jpg', '/img3.jpg']} />);
+    for (const n of [1, 2, 3]) {
+      expect(screen.getByRole('button', { name: `View Collage Image ${n}` })).toBeInTheDocument();
+    }
+  });
+
+  test('an image can be opened from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<Collage imgs={['/img1.jpg', '/img2.jpg']} />);
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'View Collage Image 2' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('img')).toHaveAttribute('src', '/img2.jpg');
+  });
 });
