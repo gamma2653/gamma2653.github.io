@@ -52,6 +52,7 @@ function stubReducedMotion(initial: boolean) {
     },
   })) as unknown as typeof window.matchMedia;
   return {
+    listenerCount: () => state.listeners.length,
     set(matches: boolean) {
       state.matches = matches;
       state.listeners.forEach((listener) => listener({ matches }));
@@ -81,14 +82,16 @@ function stubAnimationFrames() {
 }
 
 function stubIntersectionObserver() {
-  const state = { callback: undefined as ObserverCallback | undefined };
+  const state = { callback: undefined as ObserverCallback | undefined, disconnected: false };
   class FakeIntersectionObserver {
     constructor(callback: ObserverCallback) {
       state.callback = callback;
     }
     observe() {}
     unobserve() {}
-    disconnect() {}
+    disconnect() {
+      state.disconnected = true;
+    }
   }
   globals.IntersectionObserver = FakeIntersectionObserver;
   return state;
@@ -238,5 +241,43 @@ describe('NeuralBackdrop', () => {
     const [pending] = [...frames.state.queued.keys()];
     unmount();
     expect(frames.state.cancelled).toContain(pending);
+  });
+
+  test('unmounting removes every listener and observer', async () => {
+    const calls = stubContext();
+    const motion = stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const observer = stubIntersectionObserver();
+    const { unmount } = render(<NeuralBackdrop />);
+    unmount();
+    expect(motion.listenerCount()).toBe(0);
+    expect(observer.disconnected).toBe(true);
+    const drawn = calls.clearRect;
+    // Mounted, each of these would schedule a frame or draw.
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.dispatchEvent(new Event('resize'));
+      await Promise.resolve();
+    });
+    expect(frames.state.queued.size).toBe(0);
+    expect(calls.clearRect).toBe(drawn);
+  });
+
+  test('redraws the still frame on a theme switch, and stops watching the theme once unmounted', async () => {
+    const calls = stubContext();
+    stubReducedMotion(true);
+    const { unmount } = render(<NeuralBackdrop />);
+    const switchTheme = () =>
+      act(async () => {
+        document.documentElement.classList.toggle('dark');
+        await Promise.resolve();
+      });
+    const before = calls.clearRect;
+    await switchTheme();
+    expect(calls.clearRect).toBeGreaterThan(before);
+    unmount();
+    const after = calls.clearRect;
+    await switchTheme();
+    expect(calls.clearRect).toBe(after);
   });
 });
