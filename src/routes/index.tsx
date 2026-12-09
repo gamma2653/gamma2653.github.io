@@ -48,8 +48,8 @@ const App = () => {
         aria-labelledby="hero-title"
         className="relative isolate grid items-center gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12"
       >
-        {/* Behind the hero, out to the page padding; faded under the text. */}
-        <NeuralBackdrop className="absolute -inset-x-4 -inset-y-6 -z-10 sm:-inset-x-6 lg:-inset-x-8 [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.4),black_75%)] md:[mask-image:linear-gradient(to_right,rgb(0_0_0/0.4),black_65%)]" />
+        {/* Behind the hero, out to the page padding; kept faint under the text (at most half strength) so a firing neuron never sits bright behind a glyph. */}
+        <NeuralBackdrop className="absolute -inset-x-4 -inset-y-6 -z-10 sm:-inset-x-6 lg:-inset-x-8 [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.35),rgb(0_0_0/0.5)_45%,black_70%)] md:[mask-image:linear-gradient(to_right,rgb(0_0_0/0.35),rgb(0_0_0/0.5)_55%,black_70%)]" />
         <div className="min-w-0">
           <h1 id="hero-title" className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
             {NAME_WORDS.map((word, index) => (

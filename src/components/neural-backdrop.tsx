@@ -103,7 +103,8 @@ type NeuralBackdropProps = {
 /**
  * A field of spiking neurons drawn behind the home hero (see
  * src/lib/neural-field.ts). Purely decorative: hidden from assistive
- * technology and from the pointer, so it never takes a click or a focus.
+ * technology and from the pointer, so it never takes a click or a focus,
+ * and not shown when printing or in forced-colors (high contrast) mode.
  *
  * It animates only while it is on screen, the tab is visible and motion is
  * allowed; under `prefers-reduced-motion: reduce` it draws one still frame.
@@ -205,6 +206,22 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       update();
     };
 
+    // devicePixelRatio can change with no change of size (the window moves to
+    // another screen): a media query on the current ratio says when.
+    let ratioQuery: MediaQueryList | null = null;
+    const onRatioChange = () => {
+      watchRatio();
+      resize();
+    };
+    const watchRatio = () => {
+      ratioQuery?.removeEventListener?.('change', onRatioChange);
+      ratioQuery =
+        typeof window.matchMedia === 'function'
+          ? window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+          : null;
+      ratioQuery?.addEventListener?.('change', onRatioChange);
+    };
+
     const onPointerMove = (event: PointerEvent) => {
       pointer = { x: event.clientX, y: event.clientY };
     };
@@ -270,6 +287,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     if (sizeObserver) sizeObserver.observe(canvas);
     else window.addEventListener('resize', resize);
 
+    watchRatio();
     resize();
 
     return () => {
@@ -284,6 +302,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       reducedQuery?.removeEventListener?.('change', onReducedMotion);
+      ratioQuery?.removeEventListener?.('change', onRatioChange);
       themeObserver?.disconnect();
       viewObserver?.disconnect();
       sizeObserver?.disconnect();
@@ -291,7 +310,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
   }, []);
 
   return (
-    <div aria-hidden="true" className={clsx('pointer-events-none select-none print:hidden', className)}>
+    <div aria-hidden="true" className={clsx('pointer-events-none select-none print:hidden forced-colors:hidden', className)}>
       <canvas
         ref={canvasRef}
         className="block h-full w-full text-accent-700 stroke-accent-500 dark:text-accent-300 dark:stroke-accent-200 motion-safe:animate-backdrop-in"

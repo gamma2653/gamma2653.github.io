@@ -88,6 +88,16 @@ test.describe('home hero backdrop', () => {
     });
   });
 
+  test.describe('in forced-colors mode', () => {
+    test.use({ forcedColors: 'active' });
+
+    test('the backdrop is not shown', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Playwright emulates forced colours in Chromium only');
+      await openHome(page);
+      await expect(backdrop(page)).toBeHidden();
+    });
+  });
+
   test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' });
 

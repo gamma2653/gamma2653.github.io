@@ -12,6 +12,8 @@ const originalRequest = window.requestAnimationFrame;
 const originalCancel = window.cancelAnimationFrame;
 const globals = globalThis as { IntersectionObserver?: unknown };
 const originalObserver = globals.IntersectionObserver;
+const originalRatio = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+const REDUCED = '(prefers-reduced-motion: reduce)';
 
 /** A 2D context that records what was drawn. */
 function stubContext() {
@@ -41,23 +43,43 @@ function stubContext() {
   return calls;
 }
 
+/** matchMedia with a settable reduced-motion preference; every other query never matches. */
 function stubReducedMotion(initial: boolean) {
-  const state = { matches: initial, listeners: [] as Listener[] };
+  const state = { matches: initial, listeners: new Map<string, Listener[]>() };
+  const listenersOf = (query: string) => state.listeners.get(query) ?? [];
   window.matchMedia = ((query: string) => ({
-    matches: query.includes('reduce') ? state.matches : false,
+    matches: query === REDUCED ? state.matches : false,
     media: query,
-    addEventListener: (_: string, listener: Listener) => state.listeners.push(listener),
+    addEventListener: (_: string, listener: Listener) => {
+      state.listeners.set(query, [...listenersOf(query), listener]);
+    },
     removeEventListener: (_: string, listener: Listener) => {
-      state.listeners = state.listeners.filter((other) => other !== listener);
+      state.listeners.set(
+        query,
+        listenersOf(query).filter((other) => other !== listener),
+      );
     },
   })) as unknown as typeof window.matchMedia;
   return {
-    listenerCount: () => state.listeners.length,
+    /** Listeners on every query (reduced motion and the pixel ratio). */
+    listenerCount: () => [...state.listeners.values()].reduce((total, listeners) => total + listeners.length, 0),
     set(matches: boolean) {
       state.matches = matches;
-      state.listeners.forEach((listener) => listener({ matches }));
+      listenersOf(REDUCED).forEach((listener) => listener({ matches }));
+    },
+    /** Fires a change on `query`, as the browser does when it stops matching. */
+    change(query: string) {
+      listenersOf(query).forEach((listener) => listener({ matches: false }));
+    },
+    /** The queries that have a listener now. */
+    watched() {
+      return [...state.listeners].filter(([, listeners]) => listeners.length > 0).map(([query]) => query);
     },
   };
+}
+
+function setPixelRatio(ratio: number) {
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, writable: true, value: ratio });
 }
 
 function stubAnimationFrames() {
@@ -137,6 +159,8 @@ afterEach(() => {
   window.requestAnimationFrame = originalRequest;
   window.cancelAnimationFrame = originalCancel;
   globals.IntersectionObserver = originalObserver;
+  if (originalRatio) Object.defineProperty(window, 'devicePixelRatio', originalRatio);
+  else delete (window as unknown as Record<string, unknown>).devicePixelRatio;
 });
 
 describe('NeuralBackdrop', () => {
@@ -146,7 +170,7 @@ describe('NeuralBackdrop', () => {
     const { container } = render(<NeuralBackdrop className="custom" />);
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper).toHaveAttribute('aria-hidden', 'true');
-    expect(wrapper).toHaveClass('custom', 'pointer-events-none', 'print:hidden');
+    expect(wrapper).toHaveClass('custom', 'pointer-events-none', 'print:hidden', 'forced-colors:hidden');
     expect(canvasOf(container)).not.toHaveAttribute('tabindex');
   });
 
@@ -279,5 +303,25 @@ describe('NeuralBackdrop', () => {
     const after = calls.clearRect;
     await switchTheme();
     expect(calls.clearRect).toBe(after);
+  });
+
+  test('resizes its canvas when the device pixel ratio changes, up to 2', () => {
+    const calls = stubContext();
+    const media = stubReducedMotion(true);
+    setPixelRatio(1);
+    const { container } = render(<NeuralBackdrop />);
+    const canvas = canvasOf(container);
+    expect(canvas.width).toBe(600);
+    expect(media.watched()).toContain('(resolution: 1dppx)');
+    const transforms = calls.setTransform;
+    // Moved to a 3x screen: the media query on 1dppx stops matching.
+    setPixelRatio(3);
+    act(() => media.change('(resolution: 1dppx)'));
+    expect(canvas.width).toBe(1200);
+    expect(canvas.height).toBe(800);
+    expect(calls.setTransform).toBeGreaterThan(transforms);
+    expect(canvas).toHaveAttribute('data-state', 'still');
+    expect(media.watched()).toContain('(resolution: 3dppx)');
+    expect(media.watched()).not.toContain('(resolution: 1dppx)');
   });
 });
