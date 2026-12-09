@@ -23,14 +23,19 @@ const categories = [
 // Active state comes from `data-status="active"`: TanStack's Link sets it (with
 // aria-current="page") on the current route, and the Projects trigger sets it
 // itself while one of the category pages is open.
+// The ::after bar sweeps in from the left on hover, keyboard focus and while
+// the Projects popover is open; it only moves under motion-safe.
 const barLink =
-  'inline-flex h-14 items-center gap-1 border-b-2 border-transparent text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 data-[status=active]:border-accent-600 dark:data-[status=active]:border-accent-400 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300';
+  'relative inline-flex h-14 items-center gap-1 border-b-2 border-transparent text-sm font-medium no-underline text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 data-[status=active]:border-accent-600 dark:data-[status=active]:border-accent-400 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-accent-500 dark:after:bg-accent-400 hover:after:scale-x-100 focus-visible:after:scale-x-100 data-open:after:scale-x-100 motion-safe:after:transition-transform motion-safe:after:duration-300 motion-safe:after:ease-out';
 
 const panelLink =
-  'block rounded-md px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300';
+  'block rounded-md px-3 py-2 text-sm font-medium no-underline transition-colors text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300';
 
 const mobileLink =
-  'block border-l-2 border-transparent px-3 py-2 text-base font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 data-[status=active]:border-accent-600 dark:data-[status=active]:border-accent-400 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300';
+  'block border-l-2 border-transparent px-3 py-2 text-base font-medium no-underline transition-colors text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 data-[status=active]:border-accent-600 dark:data-[status=active]:border-accent-400 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300';
+
+const brandLogoMotion =
+  'motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-12 motion-safe:group-hover:scale-110';
 
 export default function Navbar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -42,7 +47,7 @@ export default function Navbar() {
     <Disclosure
       as="nav"
       aria-label="Main"
-      className="sticky top-0 z-40 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur print:hidden"
+      className="vt-nav sticky top-0 z-40 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur print:hidden"
     >
       {({ open }) => (
         <>
@@ -50,10 +55,10 @@ export default function Navbar() {
             <Link
               to="/"
               activeOptions={{ exact: true }}
-              className="flex items-center gap-2 text-gray-900 dark:text-gray-100 hover:text-gray-900 dark:hover:text-gray-100"
+              className="group flex items-center gap-2 no-underline text-gray-900 dark:text-gray-100 hover:text-gray-900 dark:hover:text-gray-100"
             >
-              <img src={favicon} alt="" className="h-8 w-8 block dark:hidden" />
-              <img src={faviconDark} alt="" className="h-8 w-8 hidden dark:block" />
+              <img src={favicon} alt="" className={clsx('h-8 w-8 block dark:hidden', brandLogoMotion)} />
+              <img src={faviconDark} alt="" className={clsx('h-8 w-8 hidden dark:block', brandLogoMotion)} />
               {/* Visually hidden below sm but still read out, so the link is always named. */}
               <span className="sr-only sm:not-sr-only font-display text-base font-semibold">
                 Christopher De Jesus
@@ -75,7 +80,7 @@ export default function Navbar() {
                   >
                     Projects
                     <ChevronDownIcon
-                      className="h-4 w-4 transition-transform group-data-open:rotate-180"
+                      className="h-4 w-4 motion-safe:transition-transform group-data-open:rotate-180"
                       aria-hidden="true"
                     />
                   </PopoverButton>

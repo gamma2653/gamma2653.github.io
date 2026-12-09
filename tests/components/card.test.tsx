@@ -34,6 +34,20 @@ describe('Card', () => {
     expect(card).not.toHaveClass('hover:-translate-y-1');
   });
 
+  test('settles back when pressed and lifts for keyboard focus inside, motion-safe', () => {
+    render(<Card interactive reveal={false}>Body</Card>);
+    const card = screen.getByText('Body');
+    expect(card).toHaveClass(
+      'motion-safe:active:translate-y-0',
+      'active:shadow-md',
+      'has-focus-visible:border-accent-400',
+      'motion-safe:has-focus-visible:-translate-y-1',
+      'hover:shadow-accent-900/10',
+    );
+    expect(card).not.toHaveClass('active:translate-y-0');
+    expect(card).not.toHaveClass('has-focus-visible:-translate-y-1');
+  });
+
   test('merges className onto the surface', () => {
     render(<Card reveal={false} className="custom-card">Body</Card>);
     expect(screen.getByText('Body')).toHaveClass('custom-card', 'rounded-xl');

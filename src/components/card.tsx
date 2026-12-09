@@ -25,8 +25,10 @@ export default function Card({
 }: CardProps) {
   const surface = clsx(
     'rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 sm:p-6 shadow-sm',
+    // Lifts on hover and while something inside has keyboard focus, and settles
+    // back when pressed. Only the movement is motion-safe.
     interactive &&
-      'motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-lg hover:border-accent-400',
+      'motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-lg hover:shadow-accent-900/10 hover:border-accent-400 motion-safe:active:translate-y-0 active:shadow-md has-focus-visible:border-accent-400 has-focus-visible:shadow-lg motion-safe:has-focus-visible:-translate-y-1',
     className,
   );
 
