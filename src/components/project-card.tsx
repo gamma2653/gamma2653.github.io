@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CATEGORY_LABELS, type Project } from '../data/projects';
+import type { Project } from '../data/projects';
 import Card from './card';
 import ImageModal from './image-modal';
+import ProjectArt from './project-art';
 import Tag from './tag';
 import { externalLink } from '../lib/external-link';
 
@@ -10,7 +11,7 @@ type ProjectCardProps = {
 }
 
 export default function ProjectCard({ project }: ProjectCardProps) {
-  const { title, tagline, blurb, category, tags, year, org, repo, links = [], images = [] } = project;
+  const { id, title, tagline, blurb, category, tags, year, org, repo, links = [], images = [] } = project;
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const imageAlt = (index: number) => `${title} screenshot ${index + 1}`;
   const showPrevious = openIndex !== null && openIndex > 0;
@@ -18,7 +19,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
   const meta = [org, year].filter(Boolean).join(' · ');
 
   return (
-    <Card as="article" interactive className="flex flex-col">
+    <Card as="article" interactive className="group flex flex-col">
       {images.length > 0 ? (
         <button
           type="button"
@@ -35,13 +36,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
           />
         </button>
       ) : (
-        <div
-          data-testid="project-thumbnail-placeholder"
-          aria-hidden="true"
-          className="flex aspect-video w-full items-center justify-center rounded-lg bg-gray-100 dark:bg-gray-700 font-display text-sm font-medium uppercase tracking-widest text-gray-600 dark:text-gray-300"
-        >
-          {CATEGORY_LABELS[category]}
-        </div>
+        <ProjectArt seed={id} category={category} testId="project-thumbnail-placeholder" />
       )}
 
       {images.length > 1 && (

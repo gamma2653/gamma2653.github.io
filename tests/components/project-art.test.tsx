@@ -1,0 +1,107 @@
+import { expect, test, describe } from '@rstest/core';
+import { render } from '@testing-library/react';
+import ProjectArt from '../../src/components/project-art';
+import type { ProjectCategory } from '../../src/data/projects';
+import { MAX_SHAPES, projectArt } from '../../src/lib/project-art';
+
+const CATEGORIES: ProjectCategory[] = ['software', 'robotics', 'academics'];
+const SHAPES = 'path, circle, rect';
+
+function classTokens(root: Element): string[] {
+  return [root, ...root.querySelectorAll('*')].flatMap((element) =>
+    (element.getAttribute('class') ?? '').split(/\s+/).filter(Boolean),
+  );
+}
+
+describe('ProjectArt', () => {
+  test('renders a decorative svg tagged with its family', () => {
+    const { getByTestId } = render(<ProjectArt seed="sample" category="academics" testId="art" />);
+    const art = getByTestId('art');
+    expect(art).toHaveAttribute('aria-hidden', 'true');
+    expect(art).toHaveAttribute('data-family', 'raster');
+    expect(art).toHaveClass('aspect-video');
+    expect(art.querySelector('svg')).toHaveAttribute('viewBox', '0 0 160 90');
+  });
+
+  test('draws the same art for the same seed and different art for different seeds', () => {
+    const first = render(<ProjectArt seed="alpha" category="software" />).container.innerHTML;
+    const again = render(<ProjectArt seed="alpha" category="software" />).container.innerHTML;
+    const other = render(<ProjectArt seed="beta" category="software" />).container.innerHTML;
+    expect(again).toBe(first);
+    expect(other).not.toBe(first);
+  });
+
+  test('draws one element per generated shape, within the cap', () => {
+    for (const category of CATEGORIES) {
+      const { container, unmount } = render(<ProjectArt seed="sample" category={category} />);
+      const count = container.querySelectorAll(SHAPES).length;
+      expect(count).toBe(projectArt('sample', category).shapes.length);
+      expect(count).toBeLessThanOrEqual(MAX_SHAPES);
+      unmount();
+    }
+  });
+
+  test('the glyph is a small svg without the faint background texture', () => {
+    const { getByTestId } = render(
+      <ProjectArt seed="sample" category="robotics" variant="glyph" testId="glyph" className="mr-2" />,
+    );
+    const glyph = getByTestId('glyph');
+    expect(glyph.tagName.toLowerCase()).toBe('svg');
+    expect(glyph).toHaveAttribute('aria-hidden', 'true');
+    expect(glyph).toHaveAttribute('data-family', 'circuit');
+    expect(glyph).toHaveClass('h-5', 'w-9', 'mr-2');
+    const expected = projectArt('sample', 'robotics').shapes.filter((shape) => shape.tone !== 'faint');
+    expect(glyph.querySelectorAll(SHAPES)).toHaveLength(expected.length);
+  });
+
+  test('paints only in currentColor', () => {
+    for (const category of CATEGORIES) {
+      const { container, unmount } = render(<ProjectArt seed="sample" category={category} />);
+      for (const shape of container.querySelectorAll(SHAPES)) {
+        expect([null, 'currentColor']).toContain(shape.getAttribute('stroke'));
+        expect([null, 'none', 'currentColor']).toContain(shape.getAttribute('fill'));
+      }
+      unmount();
+    }
+  });
+
+  test('uses accent and gray colour tokens only', () => {
+    for (const category of CATEGORIES) {
+      for (const variant of ['thumbnail', 'glyph'] as const) {
+        const { container, unmount } = render(<ProjectArt seed="sample" category={category} variant={variant} />);
+        const colours = classTokens(container)
+          .map((token) => token.split(':').pop() ?? '')
+          .filter((utility) => /^(text|bg|fill|stroke)-/.test(utility));
+        expect(colours.length).toBeGreaterThan(0);
+        for (const utility of colours) {
+          expect(utility).toMatch(/^(?:(?:text|bg|fill|stroke)-(?:accent|gray)-\d+|fill-\[Canvas\])$/);
+        }
+        unmount();
+      }
+    }
+  });
+
+  test('outlined shapes fall back to Canvas under forced colours', () => {
+    const { container } = render(<ProjectArt seed="sample" category="robotics" />);
+    const outlined = [...container.querySelectorAll(SHAPES)].filter((shape) =>
+      (shape.getAttribute('class') ?? '').includes('fill-accent-50'),
+    );
+    expect(outlined.length).toBeGreaterThan(0);
+    for (const shape of outlined) {
+      expect(shape.getAttribute('class')).toContain('forced-colors:fill-[Canvas]');
+      expect(shape).not.toHaveAttribute('fill');
+    }
+  });
+
+  test('every movement is motion-safe, so reduced motion shows the art still', () => {
+    for (const category of CATEGORIES) {
+      const { container, unmount } = render(<ProjectArt seed="sample" category={category} />);
+      const tokens = classTokens(container);
+      expect(tokens).toContain('motion-safe:group-hover:animate-pulse');
+      expect(tokens).toContain('motion-safe:group-hover:scale-105');
+      const moving = tokens.filter((token) => /animate-|transition|duration-|ease-|scale-|translate-/.test(token));
+      expect(moving.filter((token) => !token.startsWith('motion-safe:'))).toEqual([]);
+      unmount();
+    }
+  });
+});

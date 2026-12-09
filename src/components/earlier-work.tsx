@@ -1,4 +1,5 @@
 import type { Project } from '../data/projects';
+import ProjectArt from './project-art';
 import Tag from './tag';
 import { externalLink } from '../lib/external-link';
 
@@ -6,7 +7,7 @@ type EarlierWorkProps = {
   projects: Project[];
 }
 
-/** A compact row for older projects: no thumbnails and no cards. */
+/** A compact row for older projects: a small generated glyph instead of a thumbnail, and no cards. */
 export default function EarlierWork({ projects }: EarlierWorkProps) {
   if (projects.length === 0) {
     return null;
@@ -18,9 +19,16 @@ export default function EarlierWork({ projects }: EarlierWorkProps) {
         Earlier work
       </h2>
       <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-        {projects.map(({ id, title, year, blurb, tags, repo }) => (
-          <li key={id} className="py-3 sm:flex sm:items-baseline sm:gap-4">
+        {projects.map(({ id, title, year, blurb, category, tags, repo }) => (
+          <li key={id} className="group py-3 sm:flex sm:items-baseline sm:gap-4">
             <p className="shrink-0 sm:w-56 font-display font-semibold">
+              <ProjectArt
+                seed={id}
+                category={category}
+                variant="glyph"
+                testId="earlier-work-art"
+                className="mr-2 inline-block align-middle"
+              />
               {repo ? (
                 <a href={repo} {...externalLink}>
                   {title}
