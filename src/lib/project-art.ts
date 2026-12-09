@@ -28,6 +28,9 @@ export const ART_FAMILIES: Record<ProjectCategory, ArtFamily> = {
   software: 'graph',
 };
 
+/** The family drawn for a category without one of its own, so an unknown category never breaks a page. */
+export const FALLBACK_FAMILY: ArtFamily = 'graph';
+
 /** faint: background texture; soft: structure; strong: the focal motif. */
 export type ArtTone = 'faint' | 'soft' | 'strong';
 
@@ -353,7 +356,7 @@ const DRAW: Record<ArtFamily, (random: Random) => ArtShape[]> = { raster, circui
 
 /** The art for one project: deterministic in `seed` (use the project id) and `category`. */
 export function projectArt(seed: string, category: ProjectCategory): ProjectArt {
-  const family = ART_FAMILIES[category];
+  const family = (ART_FAMILIES as Partial<Record<string, ArtFamily>>)[category] ?? FALLBACK_FAMILY;
   const random = createRandom(hashSeed(`${family}:${seed}`));
   return { family, shapes: DRAW[family](random).slice(0, MAX_SHAPES) };
 }

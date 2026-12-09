@@ -93,6 +93,13 @@ describe('ProjectArt', () => {
     }
   });
 
+  test('an unknown category draws the fallback family instead of breaking the page', () => {
+    const { getByTestId } = render(<ProjectArt seed="sample" category={'games' as ProjectCategory} testId="art" />);
+    const art = getByTestId('art');
+    expect(art).toHaveAttribute('data-family', 'graph');
+    expect(art.querySelectorAll(SHAPES).length).toBeGreaterThan(0);
+  });
+
   test('every movement is motion-safe, so reduced motion shows the art still', () => {
     for (const category of CATEGORIES) {
       const { container, unmount } = render(<ProjectArt seed="sample" category={category} />);
