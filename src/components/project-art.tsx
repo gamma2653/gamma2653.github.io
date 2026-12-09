@@ -7,7 +7,7 @@ type ProjectArtProps = {
   /** What the art is generated from. Use the project's id so its art never changes. */
   seed: string;
   category: ProjectCategory;
-  /** `thumbnail` fills a 16:9 slot; `glyph` is a small inline mark without the faint background texture. */
+  /** `thumbnail` fills a 16:9 slot; `glyph` is a small inline mark without the faint background lines. */
   variant?: 'thumbnail' | 'glyph';
   className?: string;
   testId?: string;
@@ -27,8 +27,17 @@ const PULSE = 'motion-safe:group-hover:animate-pulse';
 const DRIFT =
   'motion-safe:transition-transform motion-safe:duration-700 motion-safe:ease-out motion-safe:group-hover:scale-105';
 
-function Shape({ shape }: { shape: ArtShape }) {
-  const opacity = TONE_OPACITY[shape.tone];
+/**
+ * The glyph is drawn at about a fifth of the thumbnail's size. Fills shrink with
+ * it but strokes do not (they are non-scaling), so faint lines would weigh as
+ * much as the focal ones: the glyph leaves those out. It keeps faint fills (the
+ * software family's code outline, the raster's burst band) so it keeps its
+ * composition, and draws them at the soft tone so they stay visible that small.
+ */
+const inGlyph = (shape: ArtShape) => shape.tone !== 'faint' || shape.paint === 'fill';
+
+function Shape({ shape, glyph = false }: { shape: ArtShape; glyph?: boolean }) {
+  const opacity = TONE_OPACITY[glyph && shape.tone === 'faint' ? 'soft' : shape.tone];
   const paint =
     shape.paint === 'fill'
       ? { fill: 'currentColor', fillOpacity: opacity }
@@ -71,8 +80,8 @@ function Shape({ shape }: { shape: ArtShape }) {
 export default function ProjectArt({ seed, category, variant = 'thumbnail', className, testId }: ProjectArtProps) {
   const art = useMemo(() => projectArt(seed, category), [seed, category]);
   const glyph = variant === 'glyph';
-  const shapes = glyph ? art.shapes.filter((shape) => shape.tone !== 'faint') : art.shapes;
-  const drawing = shapes.map((shape, index) => <Shape key={index} shape={shape} />);
+  const shapes = glyph ? art.shapes.filter(inGlyph) : art.shapes;
+  const drawing = shapes.map((shape, index) => <Shape key={index} shape={shape} glyph={glyph} />);
   const viewBox = `0 0 ${ART_WIDTH} ${ART_HEIGHT}`;
 
   if (glyph) {

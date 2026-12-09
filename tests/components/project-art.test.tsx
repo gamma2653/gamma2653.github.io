@@ -41,7 +41,7 @@ describe('ProjectArt', () => {
     }
   });
 
-  test('the glyph is a small svg without the faint background texture', () => {
+  test('the glyph is a small svg without the faint background lines', () => {
     const { getByTestId } = render(
       <ProjectArt seed="sample" category="robotics" variant="glyph" testId="glyph" className="mr-2" />,
     );
@@ -50,8 +50,32 @@ describe('ProjectArt', () => {
     expect(glyph).toHaveAttribute('aria-hidden', 'true');
     expect(glyph).toHaveAttribute('data-family', 'circuit');
     expect(glyph).toHaveClass('h-5', 'w-9', 'mr-2');
-    const expected = projectArt('sample', 'robotics').shapes.filter((shape) => shape.tone !== 'faint');
+    const expected = projectArt('sample', 'robotics').shapes.filter(
+      (shape) => shape.tone !== 'faint' || shape.paint === 'fill',
+    );
     expect(glyph.querySelectorAll(SHAPES)).toHaveLength(expected.length);
+    expect(expected.length).toBeLessThan(projectArt('sample', 'robotics').shapes.length);
+  });
+
+  test('the software glyph keeps its code outline, so its left half is not empty', () => {
+    for (const seed of ['alpha', 'beta', 'blockhider', 'storyboard-workshop']) {
+      const { getByTestId, unmount } = render(
+        <ProjectArt seed={seed} category="software" variant="glyph" testId="glyph" />,
+      );
+      const outline = [...getByTestId('glyph').querySelectorAll('rect')];
+      expect(outline.length).toBeGreaterThanOrEqual(6);
+      for (const line of outline) {
+        expect(Number(line.getAttribute('x')) + Number(line.getAttribute('width'))).toBeLessThan(80);
+        // Drawn at the soft tone: the faint one would vanish at glyph size.
+        expect(line).toHaveAttribute('fill-opacity', '0.6');
+      }
+      // Faint strokes are still left out.
+      const strokes = [...getByTestId('glyph').querySelectorAll(SHAPES)].filter(
+        (shape) => shape.getAttribute('stroke-opacity') === '0.3',
+      );
+      expect(strokes).toEqual([]);
+      unmount();
+    }
   });
 
   test('paints only in currentColor', () => {
