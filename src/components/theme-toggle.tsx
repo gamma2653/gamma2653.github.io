@@ -29,6 +29,11 @@ const centred = 'origin-center [transform-box:fill-box]';
 
 const REVEAL_MS = 500;
 
+// Theme switches whose transition has not settled yet. A second click skips
+// the first transition, which then settles at once; the attribute must stay
+// on <html> until the last switch is done.
+let switchesRunning = 0;
+
 /** What is on screen now: the class on <html> is the source of truth. */
 function nextTheme(): Theme {
   return document.documentElement.classList.contains('dark') ? 'light' : 'dark';
@@ -52,6 +57,7 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
     const y = rect.top + rect.height / 2;
     const root = document.documentElement;
     root.setAttribute(THEME_SWITCH_ATTRIBUTE, '');
+    switchesRunning += 1;
 
     const transition = start(() => {
       // The theme is read when the update runs, so two quick clicks toggle twice.
@@ -72,7 +78,10 @@ export default function ThemeToggle({ className }: ThemeToggleProps) {
       },
       () => {},
     );
-    const cleanUp = () => root.removeAttribute(THEME_SWITCH_ATTRIBUTE);
+    const cleanUp = () => {
+      switchesRunning -= 1;
+      if (switchesRunning === 0) root.removeAttribute(THEME_SWITCH_ATTRIBUTE);
+    };
     transition.finished.then(cleanUp, cleanUp);
   }
 

@@ -8,20 +8,33 @@ import { installMemoryStorage } from '../lib/memory-storage';
 
 const originalMatchMedia = window.matchMedia;
 
-/** A stand-in for document.startViewTransition that runs the update in a microtask. */
+/**
+ * A stand-in for document.startViewTransition that runs the update in a
+ * microtask. Each transition finishes when `finish(index)` is called, or all
+ * of them with `finish()`.
+ */
 function installViewTransitions() {
-  let finish: () => void = () => {};
-  const gate = new Promise<void>((resolve) => {
-    finish = resolve;
-  });
+  const gates: Array<() => void> = [];
   const start = rstest.fn((update: () => void) => {
     const ready = Promise.resolve().then(update);
+    const gate = new Promise<void>((resolve) => {
+      gates.push(resolve);
+    });
     return { ready, finished: ready.then(() => gate) };
   });
   Object.defineProperty(document, 'startViewTransition', { configurable: true, writable: true, value: start });
   const animate = rstest.fn();
   Object.defineProperty(document.documentElement, 'animate', { configurable: true, writable: true, value: animate });
-  return { start, animate, finish: () => finish() };
+  const finish = (index?: number) => {
+    if (index === undefined) gates.forEach((resolve) => resolve());
+    else gates[index]();
+  };
+  return { start, animate, finish };
+}
+
+/** Lets pending promise callbacks run. */
+function settle() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function stubReducedMotion() {
@@ -118,6 +131,25 @@ describe('ThemeToggle', () => {
     // The nav joins the reveal until the transition finishes.
     expect(document.documentElement).toHaveAttribute(THEME_SWITCH_ATTRIBUTE);
     transitions.finish();
+    await waitFor(() => expect(document.documentElement).not.toHaveAttribute(THEME_SWITCH_ATTRIBUTE));
+  });
+
+  test('a quick second click keeps the nav in the reveal until the last transition ends', async () => {
+    const transitions = installViewTransitions();
+    const user = userEvent.setup();
+    render(<ThemeToggle />);
+
+    await user.click(screen.getByRole('button'));
+    await user.click(screen.getByRole('button'));
+    expect(transitions.start).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false));
+
+    // The browser skips the first transition, so it settles while the second still runs.
+    transitions.finish(0);
+    await settle();
+    expect(document.documentElement).toHaveAttribute(THEME_SWITCH_ATTRIBUTE);
+
+    transitions.finish(1);
     await waitFor(() => expect(document.documentElement).not.toHaveAttribute(THEME_SWITCH_ATTRIBUTE));
   });
 
