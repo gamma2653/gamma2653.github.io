@@ -106,6 +106,14 @@ describe('About Route (/about)', () => {
     expect(mainElement).not.toHaveTextContent(/deep but outdated/);
   });
 
+  test('has no mis-decoded characters, and keeps its em dashes and resume separators', async () => {
+    const { mainElement, main } = await renderAbout();
+    // UTF-8 read as code page 437: an em dash becomes "╬ô├ç├╢", the diamond "╬ô┬╝├æ".
+    expect(mainElement.textContent).not.toMatch(/╬ô├ç|╬ô┬╝/);
+    expect(main.getByText(/how things workΓÇöparticularly/)).toBeInTheDocument();
+    expect(main.getByTestId('resume-header')).toHaveTextContent('Γ¼Ñ');
+  });
+
   test('introduces the current roles', async () => {
     const { main } = await renderAbout();
     expect(

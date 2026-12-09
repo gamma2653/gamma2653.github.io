@@ -54,6 +54,8 @@ describe('AboutSection', () => {
     expect(heading).toHaveAttribute('id', 'why-heading');
     // Focusable from script, so the jump buttons can move focus to it, but not a tab stop.
     expect(heading).toHaveAttribute('tabindex', '-1');
+    // The base layer's :focus-visible outline shows where a keyboard jump landed.
+    expect(heading).not.toHaveClass('focus:outline-none');
     expect(within(region).getByText('01')).toHaveAttribute('aria-hidden', 'true');
   });
 

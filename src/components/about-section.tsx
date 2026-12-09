@@ -102,7 +102,7 @@ export default function AboutSection({
           <h2
             id={labelId}
             tabIndex={-1}
-            className="mt-1 font-display text-2xl font-bold tracking-tight focus:outline-none sm:text-3xl lg:text-4xl"
+            className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl"
           >
             {title}
           </h2>

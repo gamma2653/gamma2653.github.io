@@ -47,7 +47,7 @@ function RouteComponent() {
         <AboutHeader places={PLACES}>
           <p>Hello, and thank you for your interest in learning more about me.</p>
           <p>
-            My professional journey has been a fascinating blend of technology, innovation, and a continuous quest to understand the intricacies of human cognition and computation. Since my early years in the Bronx, New York, where I was born and raised, I've been driven by a curiosity about how things workΓÇöparticularly how the human brain processes information.
+            My professional journey has been a fascinating blend of technology, innovation, and a continuous quest to understand the intricacies of human cognition and computation. Since my early years in the Bronx, New York, where I was born and raised, I've been driven by a curiosity about how things work&mdash;particularly how the human brain processes information.
           </p>
           {current.length > 0 && (
             <p>
@@ -66,7 +66,7 @@ function RouteComponent() {
           </p>
           <p className={`${prose} mt-3 sm:mt-4`}>
             This led me down a wide-spanning path of studying a combination of computer science and psychology,
-            and the pleasant surprise of how interconnected these two subjects really areΓÇö unexpectedly so.
+            and the pleasant surprise of how interconnected these two subjects really are&mdash; unexpectedly so.
             Although clearer to many now with the advent of large AI models,
             early in my academic career it proved difficult to consolidate what I had learned in these two disparate fields,
             until it finally clicked. The crux of the connection is simple: computational irreducibility.
@@ -93,7 +93,7 @@ function RouteComponent() {
               <p className="mt-1 flex flex-wrap justify-center gap-x-2">
                 {[SITE.url, LINKS.github, LINKS.linkedin].map((href, index) => (
                   <span key={href}>
-                    {index > 0 && <span aria-hidden="true">Γ¼Ñ </span>}
+                    {index > 0 && <span aria-hidden="true">&#x2B25; </span>}
                     <a href={href} {...externalLink}>{href}</a>
                   </span>
                 ))}
@@ -154,7 +154,7 @@ function RouteComponent() {
           <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
             <div>
               <p className={prose}>
-                Outside of my professional work, I enjoy hiking, sound design, music, and tabletop games. I'm currently developing <span className="font-semibold">Campaign Master</span>ΓÇöa companion application for game masters of tabletop roleplaying gamesΓÇöwhich exemplifies my passion for creating innovative solutions that blend technology with creative pursuits.
+                Outside of my professional work, I enjoy hiking, sound design, music, and tabletop games. I'm currently developing <span className="font-semibold">Campaign Master</span>&mdash;a companion application for game masters of tabletop roleplaying games&mdash;which exemplifies my passion for creating innovative solutions that blend technology with creative pursuits.
               </p>
               <D20Roller />
             </div>
