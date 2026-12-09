@@ -50,11 +50,51 @@ describe('ProjectArt', () => {
     expect(glyph).toHaveAttribute('aria-hidden', 'true');
     expect(glyph).toHaveAttribute('data-family', 'circuit');
     expect(glyph).toHaveClass('h-5', 'w-9', 'mr-2');
-    const expected = projectArt('sample', 'robotics').shapes.filter(
-      (shape) => shape.tone !== 'faint' || shape.paint === 'fill',
-    );
+    const expected = projectArt('sample', 'robotics').shapes.filter((shape) => !shape.texture);
     expect(glyph.querySelectorAll(SHAPES)).toHaveLength(expected.length);
     expect(expected.length).toBeLessThan(projectArt('sample', 'robotics').shapes.length);
+  });
+
+  test('no glyph draws a faint stroke', () => {
+    for (const category of CATEGORIES) {
+      for (const seed of ['alpha', 'beta', 'blockhider', 'storyboard-workshop']) {
+        const { getByTestId, unmount } = render(
+          <ProjectArt seed={seed} category={category} variant="glyph" testId="glyph" />,
+        );
+        const faint = [...getByTestId('glyph').querySelectorAll(SHAPES)].filter(
+          (shape) => shape.getAttribute('stroke-opacity') === '0.3' || shape.getAttribute('fill-opacity') === '0.3',
+        );
+        expect(faint).toEqual([]);
+        unmount();
+      }
+    }
+  });
+
+  test('the robotics glyph is the arm and the live trace, with no stray pads', () => {
+    for (const seed of ['alpha', 'beta', 'blockhider', 'storyboard-workshop']) {
+      const { getByTestId, unmount } = render(
+        <ProjectArt seed={seed} category="robotics" variant="glyph" testId="glyph" />,
+      );
+      const glyph = getByTestId('glyph');
+      // Three joints, plus the live trace's via and end pad.
+      expect(glyph.querySelectorAll('circle')).toHaveLength(5);
+      // The live trace and the arm.
+      expect(glyph.querySelectorAll('path')).toHaveLength(2);
+      // The arm's base.
+      expect(glyph.querySelectorAll('rect')).toHaveLength(1);
+      unmount();
+    }
+  });
+
+  test('the raster glyph keeps its burst band and leaves out the threshold line', () => {
+    const { getByTestId } = render(<ProjectArt seed="sample" category="academics" variant="glyph" testId="glyph" />);
+    const glyph = getByTestId('glyph');
+    const band = glyph.querySelectorAll('rect');
+    expect(band).toHaveLength(1);
+    expect(band[0]).toHaveAttribute('fill-opacity', '0.6');
+    // Five somata, five tick rows and the membrane trace.
+    expect(glyph.querySelectorAll('circle')).toHaveLength(5);
+    expect(glyph.querySelectorAll('path')).toHaveLength(6);
   });
 
   test('the software glyph keeps its code outline, so its left half is not empty', () => {

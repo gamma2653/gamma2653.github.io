@@ -42,6 +42,11 @@ type ShapeStyle = {
   paint: ArtPaint;
   /** Pulses while the card is hovered (motion permitting). */
   pulse?: boolean;
+  /**
+   * Background detail, left out of the small glyph: strokes do not shrink with
+   * the drawing, so at glyph size it would weigh as much as the focal motif.
+   */
+  texture?: boolean;
 };
 
 export type ArtShape =
@@ -154,7 +159,7 @@ function raster(random: Random): ArtShape[] {
       paint: 'fill',
       pulse: true,
     },
-    { kind: 'path', d: `M8 ${THRESHOLD}H${right}`, tone: 'faint', paint: 'stroke' },
+    { kind: 'path', d: `M8 ${THRESHOLD}H${right}`, tone: 'faint', paint: 'stroke', texture: true },
   ];
 
   let recorded: number[] = [];
@@ -218,10 +223,28 @@ function circuit(random: Random): ArtShape[] {
       y += down ? grid : -grid;
       d.push(`L${pt(x, y)}`);
     }
+    // The other traces are texture, and so are their pads: a pad without its trace is a stray dot.
     const live = trace === 0;
-    shapes.push({ kind: 'path', d: d.join(''), tone: live ? 'soft' : 'faint', paint: 'stroke', pulse: live });
-    shapes.push({ kind: 'circle', cx: round(startX), cy: startY, r: 1.4, tone: 'soft', paint: 'fill' });
-    shapes.push({ kind: 'circle', cx: round(x), cy: y, r: 2.4, tone: 'soft', paint: 'outline', pulse: live });
+    const texture = !live;
+    shapes.push({
+      kind: 'path',
+      d: d.join(''),
+      tone: live ? 'soft' : 'faint',
+      paint: 'stroke',
+      pulse: live,
+      texture,
+    });
+    shapes.push({ kind: 'circle', cx: round(startX), cy: startY, r: 1.4, tone: 'soft', paint: 'fill', texture });
+    shapes.push({
+      kind: 'circle',
+      cx: round(x),
+      cy: y,
+      r: 2.4,
+      tone: 'soft',
+      paint: 'outline',
+      pulse: live,
+      texture,
+    });
   }
 
   // A three-link arm: shoulder, elbow, wrist, and a gripper at the tip.

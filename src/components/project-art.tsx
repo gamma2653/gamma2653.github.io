@@ -7,7 +7,7 @@ type ProjectArtProps = {
   /** What the art is generated from. Use the project's id so its art never changes. */
   seed: string;
   category: ProjectCategory;
-  /** `thumbnail` fills a 16:9 slot; `glyph` is a small inline mark without the faint background lines. */
+  /** `thumbnail` fills a 16:9 slot; `glyph` is a small inline mark without the background texture. */
   variant?: 'thumbnail' | 'glyph';
   className?: string;
   testId?: string;
@@ -29,12 +29,14 @@ const DRIFT =
 
 /**
  * The glyph is drawn at about a fifth of the thumbnail's size. Fills shrink with
- * it but strokes do not (they are non-scaling), so faint lines would weigh as
- * much as the focal ones: the glyph leaves those out. It keeps faint fills (the
- * software family's code outline, the raster's burst band) so it keeps its
- * composition, and draws them at the soft tone so they stay visible that small.
+ * it but strokes do not (they are non-scaling), so background lines would weigh
+ * as much as the focal ones: the glyph leaves out what the generator marks as
+ * `texture` (the raster's threshold line, the circuit's background traces with
+ * their pads). It keeps the other faint shapes (the software family's code
+ * outline, the raster's burst band) so it keeps its composition, and draws them
+ * at the soft tone so they stay visible that small.
  */
-const inGlyph = (shape: ArtShape) => shape.tone !== 'faint' || shape.paint === 'fill';
+const inGlyph = (shape: ArtShape) => !shape.texture;
 
 function Shape({ shape, glyph = false }: { shape: ArtShape; glyph?: boolean }) {
   const opacity = TONE_OPACITY[glyph && shape.tone === 'faint' ? 'soft' : shape.tone];

@@ -183,6 +183,33 @@ describe('projectArt', () => {
     }
   });
 
+  test('texture is background only: faint or soft, never focal, never pulsing', () => {
+    for (const category of CATEGORIES) {
+      for (const seed of SEEDS) {
+        for (const shape of projectArt(seed, category).shapes.filter((each) => each.texture)) {
+          expect(shape.tone).not.toBe('strong');
+          expect(shape.pulse).toBeFalsy();
+        }
+      }
+    }
+  });
+
+  test('texture is the threshold line, the background traces with their pads, and nothing in the graph', () => {
+    for (const seed of SEEDS) {
+      const raster = projectArt(seed, 'academics').shapes.filter((shape) => shape.texture);
+      expect(raster).toEqual([expect.objectContaining({ kind: 'path', d: expect.stringMatching(/^M8 16H/) })]);
+
+      const circuit = projectArt(seed, 'robotics').shapes;
+      const traces = circuit.filter((shape) => shape.kind === 'path' && shape.tone !== 'strong').length;
+      const texture = circuit.filter((shape) => shape.texture);
+      // Every trace but the live one, each with its two pads.
+      expect(texture).toHaveLength((traces - 1) * 3);
+      expect(texture.filter((shape) => shape.kind === 'path').every((shape) => shape.tone === 'faint')).toBe(true);
+
+      expect(projectArt(seed, 'software').shapes.filter((shape) => shape.texture)).toEqual([]);
+    }
+  });
+
   test('academics draws a spike raster: one neuron per row and spike ticks', () => {
     for (const seed of SEEDS) {
       const { shapes } = projectArt(seed, 'academics');
