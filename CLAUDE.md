@@ -46,7 +46,7 @@ Uses **TanStack Router** with file-based routing:
 
 Key routes:
 - `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons), featured case studies, and category entry points
-- `/about` - About page: narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
+- `/about` - About page: an `AboutHeader` (places, heading, neuron emblem, introduction, "On this page" jump buttons), then numbered `AboutSection`s on a spine (listed in `ABOUT_SECTIONS` in `src/lib/about.ts`): narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
 - `/software`, `/robotics`, `/academics` - Project category pages
 - `/contact` - Contact page
 - SpikeServe (an interactive page where a visitor builds a spiking neural network and sees what it does) is **taken down for now**: it has no route and no link. Its components, client and tests are kept. See *SpikeServe page* below for how to bring it back
@@ -75,6 +75,9 @@ Key routes:
 - `emphasis.tsx` - `Emphasis` renders resume text, turning `**phrase**` into bold
 - `skill-groups.tsx` - `SkillGroups` renders the resume's skills as one line per group
 - `print-resume-button.tsx` - `PrintResumeButton` calls `window.print()` to print/save the About resume region
+- `about-header.tsx` - `AboutHeader` opens the About page: an ordered list of places, the `h1` with a hand-drawn underline, a decorative neuron emblem (strokes draw in through `drawIn` from `src/lib/about.ts`), the introduction as its lead, and an "On this page" row of buttons that call `goToSection` (scrolls, then focuses the section heading; never a `#id` link, because the hash holds the route). Hidden in print
+- `about-section.tsx` - `AboutSection` is one numbered About section: a region named by its `h2` (`tabIndex={-1}`, number `aria-hidden` outside the heading) on a vertical spine. On first intersection its node pings once, its spine segment fills and its heading slides in, all `motion-safe:`. `printable` keeps it in print (the resume); otherwise it is `print:hidden`. Spread `aboutSection(id)` into it
+- `d20-roller.tsx` - `D20Roller` rolls a d20 (`rollD20`/`describeRoll` in `src/lib/about.ts`): the die turns once per roll under `motion-safe:` and the result is announced in a `role="status"` line; takes `random` for tests
 - `project-grid.tsx` - `ProjectGrid` lays `ProjectCard`s out in a responsive grid (1 column, 2 from `sm`, 3 from `lg`)
 - `project-art.tsx` - `ProjectArt` draws a project's generated art as inline SVG (`thumbnail` 16:9 slot or small `glyph`, which leaves out the shapes the generator marks `texture` (the raster's threshold line, the circuit's background traces with their pads) and draws the faint fills it keeps at the soft tone), always `aria-hidden`. The pure generator `projectArt(seed, category)` in `src/lib/project-art.ts` is deterministic in the seed (use the project id) and has one family per category: spike raster (academics), circuit traces and a robot arm (robotics), code outline and dependency graph (software), capped at `MAX_SHAPES` elements. Everything is `currentColor` with accent/gray classes; outlined shapes use `forced-colors:fill-[Canvas]`; the hover pulse and zoom are `motion-safe:group-hover:` and need a `group` ancestor
 

@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { routeTree } from '../../src/routeTree.gen';
 import { LINKS } from '../../src/data/links';
+import { ABOUT_SECTIONS, sectionNumber } from '../../src/lib/about';
 
 function renderRoute(path: string) {
   const router = createRouter({
@@ -26,9 +27,11 @@ async function renderAbout() {
 }
 
 const originalPrint = window.print;
+const originalScrollIntoView = Element.prototype.scrollIntoView;
 
 afterEach(() => {
   window.print = originalPrint;
+  Element.prototype.scrollIntoView = originalScrollIntoView;
 });
 
 describe('About Route (/about)', () => {
@@ -45,6 +48,55 @@ describe('About Route (/about)', () => {
     ]) {
       expect(main.getByRole('heading', { name })).toBeInTheDocument();
     }
+  });
+
+  test('opens with the places of the story over the heading, all hidden in print', async () => {
+    const { main } = await renderAbout();
+    const header = main.getByRole('heading', { level: 1, name: 'About Me' }).closest('header') as HTMLElement;
+    expect(header).toHaveClass('print:hidden');
+    const places = within(main.getByRole('list', { name: 'Where I have been' })).getAllByRole('listitem');
+    expect(places.map((place) => place.textContent)).toEqual(['The Bronx', 'Ithaca', 'New York']);
+    expect(header).toContainElement(main.getByText(/early years in the Bronx/));
+  });
+
+  test('numbers the sections in page order, each a region named by its heading', async () => {
+    const { mainElement, main } = await renderAbout();
+    const regions = Array.from(mainElement.querySelectorAll('section'));
+    expect(regions.map((region) => region.id)).toEqual(ABOUT_SECTIONS.map((section) => section.id));
+    ABOUT_SECTIONS.forEach((section, index) => {
+      const region = main.getByRole('region', { name: section.title });
+      expect(region).toHaveAttribute('id', section.id);
+      expect(within(region).getByRole('heading', { level: 2, name: section.title })).toBeInTheDocument();
+      expect(within(region).getByText(sectionNumber(index))).toHaveAttribute('aria-hidden', 'true');
+    });
+  });
+
+  test('the "On this page" buttons scroll to a section and move focus to its heading', async () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    const { main } = await renderAbout();
+    const jump = within(main.getByRole('navigation', { name: 'On this page' }));
+    expect(jump.getAllByRole('button').map((button) => button.textContent)).toEqual(
+      ABOUT_SECTIONS.map((section, index) => `${sectionNumber(index)}${section.title}`),
+    );
+
+    fireEvent.click(jump.getByRole('button', { name: 'Beyond Code' }));
+    const region = main.getByRole('region', { name: 'Beyond Code' });
+    expect(scrolled).toEqual([region]);
+    expect(within(region).getByRole('heading', { level: 2 })).toHaveFocus();
+
+    fireEvent.click(jump.getByRole('button', { name: 'Resume' }));
+    expect(within(main.getByRole('region', { name: 'Resume' })).getByRole('heading', { level: 2 })).toHaveFocus();
+  });
+
+  test('keeps the hiking photo and a d20 to roll under Beyond Code', async () => {
+    const { main } = await renderAbout();
+    const region = within(main.getByRole('region', { name: 'Beyond Code' }));
+    expect(region.getByAltText('Hiking Buttermilk Falls')).toBeInTheDocument();
+    fireEvent.click(region.getByRole('button', { name: 'Roll a d20' }));
+    expect(region.getByRole('status')).toHaveTextContent(/rolled|Natural/);
   });
 
   test('no longer claims to be job hunting and has no skill ratings', async () => {
