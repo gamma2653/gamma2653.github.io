@@ -14,14 +14,47 @@ import {
 const CATEGORIES: ProjectCategory[] = ['software', 'robotics', 'academics'];
 const SEEDS = Array.from({ length: 150 }, (_, index) => `seed-${index}`);
 
-function numbersIn(d: string): number[] {
-  return (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+/**
+ * The x and y coordinates of a path, read command by command. Only the absolute
+ * commands the generator writes are understood; anything else returns null.
+ */
+function pathCoordinates(d: string): { xs: number[]; ys: number[] } | null {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  let command = '';
+  let pair: number[] = [];
+  for (const token of d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g) ?? []) {
+    if (/^[A-Za-z]$/.test(token)) {
+      if (!'MLCHV'.includes(token) || pair.length > 0) return null;
+      command = token;
+      continue;
+    }
+    const value = Number(token);
+    if (command === 'H') xs.push(value);
+    else if (command === 'V') ys.push(value);
+    else if (command === '') return null;
+    else {
+      pair.push(value);
+      if (pair.length === 2) {
+        xs.push(pair[0]);
+        ys.push(pair[1]);
+        pair = [];
+      }
+    }
+  }
+  return pair.length === 0 ? { xs, ys } : null;
 }
 
 function inBounds(shape: ArtShape): boolean {
   switch (shape.kind) {
-    case 'path':
-      return numbersIn(shape.d).every((value) => value >= 0 && value <= ART_WIDTH);
+    case 'path': {
+      const coordinates = pathCoordinates(shape.d);
+      return (
+        coordinates !== null &&
+        coordinates.xs.every((x) => x >= 0 && x <= ART_WIDTH) &&
+        coordinates.ys.every((y) => y >= 0 && y <= ART_HEIGHT)
+      );
+    }
     case 'circle':
       return (
         shape.cx - shape.r >= 0 &&
