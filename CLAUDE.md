@@ -67,16 +67,17 @@ Key routes:
 - `reveal.tsx` - `Reveal` fades/slides content in once on first intersection (uses `src/lib/use-in-view.ts`); shows content immediately without IntersectionObserver or under reduced motion
 - `page-header.tsx` - `PageHeader` renders the page `h1` plus an optional lead paragraph block
 - `tag.tsx` - `Tag` small rounded accent chip used for technology labels
-- `project-card.tsx` - `ProjectCard` renders one `Project` as an interactive `Card` (thumbnail or category placeholder, screenshot strip opening `ImageModal`, which steps through the screenshots with Previous/Next, tags, repository and other links)
+- `project-card.tsx` - `ProjectCard` renders one `Project` as an interactive `Card` (thumbnail, or its generated `ProjectArt` when it has no images; screenshot strip opening `ImageModal`, which steps through the screenshots with Previous/Next, tags, repository and other links)
 - `category-card.tsx` - `CategoryCard` is a `Link` to a category page wrapping an interactive `Card` (image, label, project count); used on the home page
-- `case-study.tsx` - `CaseStudyCard` renders a `CaseStudy` either `full` (problem / what I built / outcome, on category pages) or `compact` (thumbnail, summary and a link to the category page, on the home page)
-- `earlier-work.tsx` - `EarlierWork` compact row of projects with `tier: 'earlier'`
+- `case-study.tsx` - `CaseStudyCard` renders a `CaseStudy` either `full` (problem / what I built / outcome, on category pages) or `compact` (thumbnail, or `ProjectArt` without images, summary and a link to the category page, on the home page)
+- `earlier-work.tsx` - `EarlierWork` compact row of projects with `tier: 'earlier'`, each marked with a small `ProjectArt` glyph
 - `experience-list.tsx` - `ExperienceList` renders resume roles on About as title lines (title, company, location, dates opposite) with bullets
 - `resume-projects.tsx` - `ResumeProjects` renders the resume's Projects section the same way
 - `emphasis.tsx` - `Emphasis` renders resume text, turning `**phrase**` into bold
 - `skill-groups.tsx` - `SkillGroups` renders the resume's skills as one line per group
 - `print-resume-button.tsx` - `PrintResumeButton` calls `window.print()` to print/save the About resume region
 - `project-grid.tsx` - `ProjectGrid` lays `ProjectCard`s out in a responsive grid (1 column, 2 from `sm`, 3 from `lg`)
+- `project-art.tsx` - `ProjectArt` draws a project's generated art as inline SVG (`thumbnail` 16:9 slot or small `glyph`, which leaves out the shapes the generator marks `texture` (the raster's threshold line, the circuit's background traces with their pads) and draws the faint fills it keeps at the soft tone), always `aria-hidden`. The pure generator `projectArt(seed, category)` in `src/lib/project-art.ts` is deterministic in the seed (use the project id) and has one family per category: spike raster (academics), circuit traces and a robot arm (robotics), code outline and dependency graph (software), capped at `MAX_SHAPES` elements. Everything is `currentColor` with accent/gray classes; outlined shapes use `forced-colors:fill-[Canvas]`; the hover pulse and zoom are `motion-safe:group-hover:` and need a `group` ancestor
 - `theme-toggle.tsx` - `ThemeToggle`: one inline SVG that morphs between moon (light theme) and sun (dark theme), `data-icon` says which; where View Transitions exist and motion is allowed, the new theme is revealed as a circle growing from the button (helpers in `src/lib/motion.ts`)
 - `not-found.tsx` - `NotFound`, the 404 page: the requested address, a membrane trace that never reaches threshold (`role="img"`, drawn with `animate-trace-draw`) and links to every page
 - `spike-egg.tsx` - `SpikeEgg`, the easter egg rendered in `__root.tsx`: typing `spike` outside a field shows a toast in an always-present `role="status"` region (Dismiss, Escape or 6 s close it). Logic and the console greeting called from `main.tsx` live in `src/lib/easter-egg.ts`; it makes no network request

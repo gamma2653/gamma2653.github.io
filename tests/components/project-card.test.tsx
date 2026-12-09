@@ -85,10 +85,31 @@ describe('ProjectCard', () => {
     expect(screen.queryByRole('list', { name: 'Screenshots' })).not.toBeInTheDocument();
   });
 
-  test('shows a placeholder with the category label when there are no images', () => {
+  test('shows generated art for the project when there are no images', () => {
     render(<ProjectCard project={{ ...base, images: undefined, category: 'robotics' }} />);
-    expect(screen.getByTestId('project-thumbnail-placeholder')).toHaveTextContent('Robotics');
+    const art = screen.getByTestId('project-thumbnail-placeholder');
+    expect(art).toHaveAttribute('aria-hidden', 'true');
+    expect(art).toHaveAttribute('data-family', 'circuit');
+    expect(art.querySelector('svg')).not.toBeNull();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('the art reacts to hovering the card it sits in', () => {
+    render(<ProjectCard project={{ ...base, images: undefined }} />);
+    expect(screen.getByTestId('project-thumbnail-placeholder').closest('.group')).not.toBeNull();
+  });
+
+  test('draws the same art for the same project and different art for another', () => {
+    const project = { ...base, images: undefined };
+    const art = (rendered: ReturnType<typeof render>) =>
+      rendered.container.querySelector('[data-testid="project-thumbnail-placeholder"]')?.innerHTML;
+    const first = art(render(<ProjectCard project={project} />));
+    const again = art(render(<ProjectCard project={project} />));
+    const other = art(render(<ProjectCard project={{ ...project, id: 'other' }} />));
+    expect(first).toBeTruthy();
+    expect(again).toBe(first);
+    expect(other).not.toBe(first);
   });
 
   test('clicking a thumbnail opens the modal on that image', async () => {
