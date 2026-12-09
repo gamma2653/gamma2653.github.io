@@ -54,9 +54,9 @@ describe('Academics Route (/academics)', () => {
     );
   });
 
-  test('links to the SpikeServe page with a router link', async () => {
+  test('does not link to the SpikeServe page, which is taken down for now', async () => {
     const main = await renderMain('/academics');
-    expect(main.getByRole('link', { name: 'SpikeServe: build a spiking network' })).toHaveAttribute('href', '/spikeserve');
+    expect(main.queryByRole('link', { name: /SpikeServe/ })).not.toBeInTheDocument();
   });
 
   test('renders footer', async () => {

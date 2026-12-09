@@ -15,7 +15,6 @@ import { Route as AcademicsRouteImport } from './routes/academics'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as RoboticsRouteImport } from './routes/robotics'
 import { Route as SoftwareRouteImport } from './routes/software'
-import { Route as SpikeserveRouteImport } from './routes/spikeserve'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,11 +46,6 @@ const SoftwareRoute = SoftwareRouteImport.update({
   path: '/software',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SpikeserveRoute = SpikeserveRouteImport.update({
-  id: '/spikeserve',
-  path: '/spikeserve',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -60,7 +54,6 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/robotics': typeof RoboticsRoute
   '/software': typeof SoftwareRoute
-  '/spikeserve': typeof SpikeserveRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -69,7 +62,6 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/robotics': typeof RoboticsRoute
   '/software': typeof SoftwareRoute
-  '/spikeserve': typeof SpikeserveRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -79,27 +71,13 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/robotics': typeof RoboticsRoute
   '/software': typeof SoftwareRoute
-  '/spikeserve': typeof SpikeserveRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/about'
-    | '/academics'
-    | '/contact'
-    | '/robotics'
-    | '/software'
-    | '/spikeserve'
+    '/' | '/about' | '/academics' | '/contact' | '/robotics' | '/software'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/about'
-    | '/academics'
-    | '/contact'
-    | '/robotics'
-    | '/software'
-    | '/spikeserve'
+  to: '/' | '/about' | '/academics' | '/contact' | '/robotics' | '/software'
   id:
     | '__root__'
     | '/'
@@ -108,7 +86,6 @@ export interface FileRouteTypes {
     | '/contact'
     | '/robotics'
     | '/software'
-    | '/spikeserve'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -118,7 +95,6 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   RoboticsRoute: typeof RoboticsRoute
   SoftwareRoute: typeof SoftwareRoute
-  SpikeserveRoute: typeof SpikeserveRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -165,13 +141,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SoftwareRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/spikeserve': {
-      id: '/spikeserve'
-      path: '/spikeserve'
-      fullPath: '/spikeserve'
-      preLoaderRoute: typeof SpikeserveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -182,7 +151,6 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   RoboticsRoute: RoboticsRoute,
   SoftwareRoute: SoftwareRoute,
-  SpikeserveRoute: SpikeserveRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
