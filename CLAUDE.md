@@ -45,7 +45,7 @@ Uses **TanStack Router** with file-based routing:
 - Route files export a `Route` constant created via `createFileRoute()`
 
 Key routes:
-- `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons), featured case studies, and category entry points
+- `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons) over a `NeuralBackdrop` with a staggered entrance, featured case studies, and category entry points
 - `/about` - About page: narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
 - `/software`, `/robotics`, `/academics` - Project category pages
 - `/contact` - Contact page
@@ -76,6 +76,7 @@ Key routes:
 - `skill-groups.tsx` - `SkillGroups` renders the resume's skills as one line per group
 - `print-resume-button.tsx` - `PrintResumeButton` calls `window.print()` to print/save the About resume region
 - `project-grid.tsx` - `ProjectGrid` lays `ProjectCard`s out in a responsive grid (1 column, 2 from `sm`, 3 from `lg`)
+- `neural-backdrop.tsx` - `NeuralBackdrop`, the canvas of spiking neurons behind the home hero. The simulation is pure and seeded in `src/lib/neural-field.ts` (leaky integrate-and-fire neurons, capped at `MAX_NODES`; tested in `tests/lib/neural-field.test.ts`); the component only draws it. It animates with `requestAnimationFrame` only while on screen, the tab is visible and motion is allowed, and draws one deterministic still frame under reduced motion; `data-state` on the canvas says which (`running`, `paused`, `still`, `off`). It reacts to the pointer, taps and scrolling, is `aria-hidden` and `pointer-events: none`, sizes itself for `devicePixelRatio` (at most 2) and takes its ink from its own accent classes (`text-*` for connections, `stroke-*` for spikes), redrawing on a theme switch. Tune its liveliness with the constants at the top of `neural-field.ts`
 
 **SpikeServe page** (in `src/components/spikeserve/`, client in `src/lib/spikeserve.ts`). Taken down for now. To bring it back: restore `src/routes/spikeserve.tsx` (a route at `/spikeserve` rendering `<Page><Lab /></Page>`), move `recorded/spikeserve/` back to `public/spikeserve/`, restore the card on `/academics`, and add the route again to `tests/routes/head.test.tsx`, `e2e/pages.ts` and `lighthouserc.json`; reverting the commit that took it down does all of it.
 - `lab.tsx` - `Lab` is the whole page body: ready-made networks, the editor (form or JSON), the Run button and the results. Takes `serviceUrl` so tests can give it a service
@@ -108,6 +109,8 @@ Key routes:
 - `gray-50` .. `gray-950` - re-tinted with Tailwind's slate values, so every `gray-*` utility is a cool neutral
 - `font-display` - Space Grotesk Variable, self-hosted through `@fontsource-variable/space-grotesk` (no third-party font requests). Applied to `h1`-`h3` by the base layer.
 - `animate-page-in` - short fade/slide used by `Page` as the route transition
+- `animate-hero-in` - fade/rise/unblur for the home hero's entrance; each part gets a later `animation-delay` (the hero is on screen at load, so it uses this rather than `Reveal`)
+- `animate-backdrop-in` - slow fade-in of the hero's `NeuralBackdrop`
 
 **Base styles**: `body` carries the page background and text colour, `#root` is a full-height flex column (which keeps the footer at the bottom on short pages), and links are accent coloured with no visited colour and an accent `:focus-visible` outline.
 
@@ -154,6 +157,7 @@ Key routes:
 - Setup file: `rstest.setup.ts`
 - Test files in `tests/` directory
 - End-to-end tests live in `e2e/` as `*.e2e.ts` (Playwright, not picked up by Rstest) and run against `rsbuild preview` in Chromium, Firefox, WebKit and a mobile viewport: every route (deep link, refresh, images, overflow, link targets), navigation, theme toggle, print, and axe WCAG 2.1 A/AA checks in light and dark
+- `e2e/home.e2e.ts` covers the home hero: the backdrop is decorative and click-through, still under reduced motion (and redrawn on a theme switch), running with motion, paused on a hidden tab or off-screen; `a11y.e2e.ts` also runs axe on `/` with motion once the entrance has finished
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
 
 ## Continuous Integration

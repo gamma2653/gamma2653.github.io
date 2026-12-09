@@ -1,5 +1,7 @@
+import { Fragment, type CSSProperties } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router'
 import Page from '../components/page';
+import NeuralBackdrop from '../components/neural-backdrop';
 import CaseStudyCard from '../components/case-study';
 import CategoryCard from '../components/category-card';
 import { caseStudies } from '../data/case-studies';
@@ -23,6 +25,14 @@ const sectionHeading = 'font-display text-xl sm:text-2xl lg:text-3xl font-bold m
 const button =
   'inline-flex items-center justify-center rounded-lg px-6 py-3 text-base font-semibold no-underline transition-colors';
 
+// Hero entrance: the name rises in word by word, then the photo, the pitch,
+// the buttons and the links, each a beat after the one before. Only under
+// motion-safe: with reduced motion everything is simply there.
+const ENTER = 'motion-safe:animate-hero-in';
+const NAME_WORDS = ['Christopher', 'De', 'Jesus'];
+const WORD_STAGGER_MS = 90;
+const enterAfter = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
+
 /** "Tagup", "Tagup and Saga Healthcare Co", "A, B and C" */
 function joinNames(names: string[]): string {
   if (names.length <= 1) return names.join('');
@@ -36,21 +46,33 @@ const App = () => {
     <Page>
       <section
         aria-labelledby="hero-title"
-        className="grid items-center gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12"
+        className="relative isolate grid items-center gap-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12"
       >
+        {/* Behind the hero, out to the page padding; faded under the text. */}
+        <NeuralBackdrop className="absolute -inset-x-4 -inset-y-6 -z-10 sm:-inset-x-6 lg:-inset-x-8 [mask-image:linear-gradient(to_bottom,rgb(0_0_0/0.4),black_75%)] md:[mask-image:linear-gradient(to_right,rgb(0_0_0/0.4),black_65%)]" />
         <div className="min-w-0">
           <h1 id="hero-title" className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">
-            Christopher De Jesus
+            {NAME_WORDS.map((word, index) => (
+              <Fragment key={word}>
+                {index > 0 && ' '}
+                <span className={`inline-block ${ENTER}`} style={enterAfter(index * WORD_STAGGER_MS)}>
+                  {word}
+                </span>
+              </Fragment>
+            ))}
           </h1>
-          <p className="mt-4 max-w-prose text-lg sm:text-xl leading-relaxed text-gray-700 dark:text-gray-200">
+          <p
+            className={`mt-4 max-w-prose text-lg sm:text-xl leading-relaxed text-gray-700 dark:text-gray-200 ${ENTER}`}
+            style={enterAfter(300)}
+          >
             Software engineer at the intersection of cognition and computation.
           </p>
           {employers.length > 0 && (
-            <p className="mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400">
+            <p className={`mt-2 text-sm sm:text-base text-gray-600 dark:text-gray-400 ${ENTER}`} style={enterAfter(380)}>
               Currently at {joinNames(employers)}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className={`mt-6 flex flex-wrap gap-3 ${ENTER}`} style={enterAfter(460)}>
             <Link
               to="/software"
               className={`${button} bg-accent-700 text-white shadow-md hover:bg-accent-800 hover:text-white dark:text-white dark:hover:bg-accent-600 dark:hover:text-white`}
@@ -64,7 +86,7 @@ const App = () => {
               Contact
             </Link>
           </div>
-          <p className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
+          <p className={`mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium ${ENTER}`} style={enterAfter(540)}>
             <a href={LINKS.github} {...externalLink}>GitHub</a>
             <a href={LINKS.linkedin} {...externalLink}>LinkedIn</a>
             <Link to="/about">Resume</Link>
@@ -77,7 +99,8 @@ const App = () => {
           height={800}
           loading="eager"
           decoding="async"
-          className="aspect-[4/5] h-auto w-full max-w-xs justify-self-start rounded-2xl object-cover object-[85%_50%] shadow-lg md:max-w-none md:justify-self-end"
+          className={`aspect-[4/5] h-auto w-full max-w-xs justify-self-start rounded-2xl object-cover object-[85%_50%] shadow-lg md:max-w-none md:justify-self-end ${ENTER}`}
+          style={enterAfter(150)}
         />
       </section>
 

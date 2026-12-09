@@ -8,6 +8,9 @@ import {
 import { routeTree } from '../../src/routeTree.gen';
 import { caseStudies } from '../../src/data/case-studies';
 
+// jsdom has no canvas; the hero backdrop then draws nothing.
+HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
+
 function renderRoute(path: string) {
   const router = createRouter({
     routeTree,
@@ -42,6 +45,22 @@ describe('Index Route (/)', () => {
       hero.getByText('Software engineer at the intersection of cognition and computation.'),
     ).toBeInTheDocument();
     expect(hero.getByText(/^Currently at Tagup/)).toBeInTheDocument();
+  });
+
+  test('the name split for its entrance still reads as one name', async () => {
+    const { main } = await renderHome();
+    const heading = main.getByRole('heading', { level: 1 });
+    expect(heading.textContent).toBe('Christopher De Jesus');
+    expect(heading).toHaveAccessibleName('Christopher De Jesus');
+  });
+
+  test('the hero has a decorative network backdrop hidden from assistive technology', async () => {
+    const { main } = await renderHome();
+    const hero = main.getByRole('region', { name: 'Christopher De Jesus' });
+    const canvas = hero.querySelector('canvas');
+    expect(canvas).not.toBeNull();
+    expect(canvas?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(canvas).not.toHaveAttribute('tabindex');
   });
 
   test('the hero links to Projects, Contact, the resume and the public profiles', async () => {

@@ -1,0 +1,242 @@
+import { afterEach, beforeEach, describe, expect, test } from '@rstest/core';
+import { act, render } from '@testing-library/react';
+import NeuralBackdrop from '../../src/components/neural-backdrop';
+
+type Listener = (event: { matches: boolean }) => void;
+type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
+
+const canvasProto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
+const originalGetContext = HTMLCanvasElement.prototype.getContext;
+const originalMatchMedia = window.matchMedia;
+const originalRequest = window.requestAnimationFrame;
+const originalCancel = window.cancelAnimationFrame;
+const globals = globalThis as { IntersectionObserver?: unknown };
+const originalObserver = globals.IntersectionObserver;
+
+/** A 2D context that records what was drawn. */
+function stubContext() {
+  const calls = { arc: 0, clearRect: 0, setTransform: 0 };
+  const noop = () => {};
+  const context = {
+    globalAlpha: 1,
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    stroke: noop,
+    fill: noop,
+    arc: () => {
+      calls.arc += 1;
+    },
+    clearRect: () => {
+      calls.clearRect += 1;
+    },
+    setTransform: () => {
+      calls.setTransform += 1;
+    },
+  };
+  HTMLCanvasElement.prototype.getContext = (() => context) as unknown as typeof originalGetContext;
+  return calls;
+}
+
+function stubReducedMotion(initial: boolean) {
+  const state = { matches: initial, listeners: [] as Listener[] };
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('reduce') ? state.matches : false,
+    media: query,
+    addEventListener: (_: string, listener: Listener) => state.listeners.push(listener),
+    removeEventListener: (_: string, listener: Listener) => {
+      state.listeners = state.listeners.filter((other) => other !== listener);
+    },
+  })) as unknown as typeof window.matchMedia;
+  return {
+    set(matches: boolean) {
+      state.matches = matches;
+      state.listeners.forEach((listener) => listener({ matches }));
+    },
+  };
+}
+
+function stubAnimationFrames() {
+  const state = { queued: new Map<number, FrameRequestCallback>(), next: 1, cancelled: [] as number[] };
+  window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+    const id = state.next++;
+    state.queued.set(id, callback);
+    return id;
+  };
+  window.cancelAnimationFrame = (id: number) => {
+    state.cancelled.push(id);
+    state.queued.delete(id);
+  };
+  return {
+    state,
+    run(now: number) {
+      const callbacks = [...state.queued.values()];
+      state.queued.clear();
+      callbacks.forEach((callback) => callback(now));
+    },
+  };
+}
+
+function stubIntersectionObserver() {
+  const state = { callback: undefined as ObserverCallback | undefined };
+  class FakeIntersectionObserver {
+    constructor(callback: ObserverCallback) {
+      state.callback = callback;
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  globals.IntersectionObserver = FakeIntersectionObserver;
+  return state;
+}
+
+let tabHidden = false;
+
+function setTabHidden(hidden: boolean) {
+  tabHidden = hidden;
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+function canvasOf(container: HTMLElement): HTMLCanvasElement {
+  const canvas = container.querySelector('canvas');
+  if (!canvas) throw new Error('no canvas');
+  return canvas;
+}
+
+beforeEach(() => {
+  tabHidden = false;
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => tabHidden });
+  // jsdom lays nothing out: give the canvas a size.
+  canvasProto.getBoundingClientRect = () => ({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    right: 600,
+    bottom: 400,
+    width: 600,
+    height: 400,
+    toJSON: () => ({}),
+  });
+});
+
+afterEach(() => {
+  delete (document as unknown as Record<string, unknown>).hidden;
+  delete canvasProto.getBoundingClientRect;
+  HTMLCanvasElement.prototype.getContext = originalGetContext;
+  window.matchMedia = originalMatchMedia;
+  window.requestAnimationFrame = originalRequest;
+  window.cancelAnimationFrame = originalCancel;
+  globals.IntersectionObserver = originalObserver;
+});
+
+describe('NeuralBackdrop', () => {
+  test('is hidden from assistive technology and takes no focus', () => {
+    stubContext();
+    stubReducedMotion(true);
+    const { container } = render(<NeuralBackdrop className="custom" />);
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper).toHaveAttribute('aria-hidden', 'true');
+    expect(wrapper).toHaveClass('custom', 'pointer-events-none', 'print:hidden');
+    expect(canvasOf(container)).not.toHaveAttribute('tabindex');
+  });
+
+  test('says it is off when the browser gives no 2D canvas', () => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof originalGetContext;
+    const { container } = render(<NeuralBackdrop />);
+    expect(canvasOf(container)).toHaveAttribute('data-state', 'off');
+  });
+
+  test('under reduced motion draws one still frame and requests no animation frame', () => {
+    const calls = stubContext();
+    stubReducedMotion(true);
+    const frames = stubAnimationFrames();
+    const { container } = render(<NeuralBackdrop />);
+    const canvas = canvasOf(container);
+    expect(canvas).toHaveAttribute('data-state', 'still');
+    expect(calls.arc).toBeGreaterThan(0);
+    expect(frames.state.queued.size).toBe(0);
+    // Sized for the device pixel ratio.
+    expect(canvas.width).toBe(600 * Math.min(window.devicePixelRatio || 1, 2));
+    expect(calls.setTransform).toBeGreaterThan(0);
+  });
+
+  test('without requestAnimationFrame shows the still frame', () => {
+    stubContext();
+    stubReducedMotion(false);
+    (window as unknown as Record<string, unknown>).requestAnimationFrame = undefined;
+    const { container } = render(<NeuralBackdrop />);
+    expect(canvasOf(container)).toHaveAttribute('data-state', 'still');
+  });
+
+  test('with motion allowed it runs, drawing on every frame', () => {
+    const calls = stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const { container } = render(<NeuralBackdrop />);
+    expect(canvasOf(container)).toHaveAttribute('data-state', 'running');
+    expect(frames.state.queued.size).toBe(1);
+    const before = calls.clearRect;
+    act(() => frames.run(16));
+    act(() => frames.run(32));
+    expect(calls.clearRect).toBe(before + 2);
+    expect(frames.state.queued.size).toBe(1);
+  });
+
+  test('pauses while the tab is hidden and resumes when it is shown', () => {
+    stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const { container } = render(<NeuralBackdrop />);
+    const canvas = canvasOf(container);
+    setTabHidden(true);
+    expect(canvas).toHaveAttribute('data-state', 'paused');
+    expect(frames.state.cancelled).toHaveLength(1);
+    expect(frames.state.queued.size).toBe(0);
+    setTabHidden(false);
+    expect(canvas).toHaveAttribute('data-state', 'running');
+    expect(frames.state.queued.size).toBe(1);
+  });
+
+  test('pauses while scrolled off-screen', () => {
+    stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const observer = stubIntersectionObserver();
+    const { container } = render(<NeuralBackdrop />);
+    const canvas = canvasOf(container);
+    act(() => observer.callback?.([{ isIntersecting: false }]));
+    expect(canvas).toHaveAttribute('data-state', 'paused');
+    expect(frames.state.queued.size).toBe(0);
+    act(() => observer.callback?.([{ isIntersecting: true }]));
+    expect(canvas).toHaveAttribute('data-state', 'running');
+  });
+
+  test('switching to reduced motion stops the animation and leaves a still frame', () => {
+    const calls = stubContext();
+    const motion = stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const { container } = render(<NeuralBackdrop />);
+    const before = calls.clearRect;
+    act(() => motion.set(true));
+    expect(canvasOf(container)).toHaveAttribute('data-state', 'still');
+    expect(frames.state.queued.size).toBe(0);
+    expect(calls.clearRect).toBeGreaterThan(before);
+  });
+
+  test('unmounting cancels the pending frame', () => {
+    stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const { unmount } = render(<NeuralBackdrop />);
+    const [pending] = [...frames.state.queued.keys()];
+    unmount();
+    expect(frames.state.cancelled).toContain(pending);
+  });
+});
