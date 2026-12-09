@@ -79,6 +79,7 @@ describe('CaseStudyCard (full)', () => {
     render(<CaseStudyCard study={{ ...study, images: undefined }} />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText('No images to display.')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('case-study-art')).not.toBeInTheDocument();
   });
 });
 
@@ -95,6 +96,21 @@ describe('CaseStudyCard (compact)', () => {
     expect(images).toHaveLength(1);
     expect(images[0]).toHaveAttribute('src', '/one.webp');
     expect(images[0]).toHaveAttribute('loading', 'lazy');
+  });
+
+  test('draws generated art in place of a missing thumbnail', async () => {
+    renderWithRouter(<CaseStudyCard study={{ ...study, images: undefined }} variant="compact" />);
+    const card = await screen.findByRole('article');
+    const art = within(card).getByTestId('case-study-art');
+    expect(art).toHaveAttribute('aria-hidden', 'true');
+    expect(art).toHaveAttribute('data-family', 'circuit');
+    expect(within(card).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  test('draws no generated art when it has a thumbnail', async () => {
+    renderWithRouter(<CaseStudyCard study={study} variant="compact" />);
+    const card = await screen.findByRole('article');
+    expect(within(card).queryByTestId('case-study-art')).not.toBeInTheDocument();
   });
 
   test('shows at most four tags', async () => {

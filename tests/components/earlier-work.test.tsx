@@ -56,6 +56,16 @@ describe('EarlierWork', () => {
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 
+  test('marks each row with a small generated glyph that screen readers skip', () => {
+    render(<EarlierWork projects={[older, { ...noRepo, category: 'robotics' }]} />);
+    const glyphs = screen.getAllByTestId('earlier-work-art');
+    expect(glyphs.map((glyph) => glyph.getAttribute('data-family'))).toEqual(['graph', 'circuit']);
+    for (const glyph of glyphs) {
+      expect(glyph).toHaveAttribute('aria-hidden', 'true');
+      expect(glyph.closest('li')).toHaveClass('group');
+    }
+  });
+
   test('renders nothing for an empty list', () => {
     const { container } = render(<EarlierWork projects={[]} />);
     expect(container).toBeEmptyDOMElement();

@@ -4,6 +4,7 @@ import { coveredProjects, type CaseStudy } from '../data/case-studies';
 import type { ProjectLink } from '../data/projects';
 import Card from './card';
 import Collage from './collage';
+import ProjectArt from './project-art';
 import Tag from './tag';
 import { externalLink } from '../lib/external-link';
 
@@ -40,13 +41,13 @@ function TagList({ tags }: { tags: string[] }) {
 }
 
 export default function CaseStudyCard({ study, variant = 'full' }: CaseStudyCardProps) {
-  const { title, subtitle, year, summary, problem, built, outcome, category, tags, images = [] } = study;
+  const { id, title, subtitle, year, summary, problem, built, outcome, category, tags, images = [] } = study;
   const meta = [subtitle, year].filter(Boolean).join(' · ');
 
   if (variant === 'compact') {
     return (
-      <Card as="article" interactive className="flex flex-col">
-        {images.length > 0 && (
+      <Card as="article" interactive className="group flex flex-col">
+        {images.length > 0 ? (
           <img
             src={images[0]}
             alt={`${title} screenshot`}
@@ -54,6 +55,8 @@ export default function CaseStudyCard({ study, variant = 'full' }: CaseStudyCard
             decoding="async"
             className="aspect-video w-full rounded-lg object-cover"
           />
+        ) : (
+          <ProjectArt seed={id} category={category} testId="case-study-art" />
         )}
         <h3 className="mt-4 font-display text-lg font-semibold leading-snug">{title}</h3>
         {meta && <p className="text-xs text-gray-500 dark:text-gray-400">{meta}</p>}
