@@ -5,6 +5,7 @@ import PageHeader from '../components/page-header';
 import ProjectGrid from '../components/project-grid';
 import CaseStudyCard from '../components/case-study';
 import EarlierWork from '../components/earlier-work';
+import SectionDivider from '../components/section-divider';
 import { caseStudiesByCategory, caseStudyProjectIds } from '../data/case-studies';
 import { earlierProjects, standardProjects } from '../data/projects';
 
@@ -28,7 +29,8 @@ function RouteComponent() {
         ))}
       </div>
 
-      <h2 className="font-display text-xl sm:text-2xl font-bold mt-10 sm:mt-12 mb-4 sm:mb-6">More projects</h2>
+      <SectionDivider />
+      <h2 className="font-display text-xl sm:text-2xl font-bold mb-4 sm:mb-6">More projects</h2>
       <ProjectGrid projects={standardProjects('software', caseStudyProjectIds('software'))} />
 
       <EarlierWork projects={earlierProjects('software')} />

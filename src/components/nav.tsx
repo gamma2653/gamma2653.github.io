@@ -13,6 +13,7 @@ import clsx from 'clsx';
 import favicon from '../assets/images/favicon.png';
 import faviconDark from '../assets/images/favicon_darkmode.png';
 import ThemeToggle from './theme-toggle';
+import ScrollProgress from './scroll-progress';
 
 const categories = [
   { to: '/software', label: 'Software' },
@@ -22,11 +23,12 @@ const categories = [
 
 // Active state comes from `data-status="active"`: TanStack's Link sets it (with
 // aria-current="page") on the current route, and the Projects trigger sets it
-// itself while one of the category pages is open.
+// itself while one of the category pages is open. The active page shows its
+// ActiveBar.
 // The ::after bar sweeps in from the left on hover, keyboard focus and while
 // the Projects popover is open; it only moves under motion-safe.
 const barLink =
-  'relative inline-flex h-14 items-center gap-1 border-b-2 border-transparent text-sm font-medium no-underline text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 data-[status=active]:border-accent-600 dark:data-[status=active]:border-accent-400 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-accent-500 dark:after:bg-accent-400 hover:after:scale-x-100 focus-visible:after:scale-x-100 data-open:after:scale-x-100 motion-safe:after:transition-transform motion-safe:after:duration-300 motion-safe:after:ease-out';
+  'relative inline-flex h-14 items-center gap-1 border-b-2 border-transparent text-sm font-medium no-underline text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-accent-500 dark:after:bg-accent-400 hover:after:scale-x-100 focus-visible:after:scale-x-100 data-open:after:scale-x-100 motion-safe:after:transition-transform motion-safe:after:duration-300 motion-safe:after:ease-out';
 
 const panelLink =
   'block rounded-md px-3 py-2 text-sm font-medium no-underline transition-colors text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 data-[status=active]:text-accent-700 dark:data-[status=active]:text-accent-300';
@@ -36,6 +38,22 @@ const mobileLink =
 
 const brandLogoMotion =
   'motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:-rotate-12 motion-safe:group-hover:scale-110';
+
+/**
+ * The active page's bar under a bar link. styles.css only displays it inside
+ * the active link and gives that one bar a view-transition name, so on a route
+ * change it glides from the old link to the new one (and simply switches under
+ * reduced motion).
+ */
+function ActiveBar() {
+  return (
+    <span
+      aria-hidden="true"
+      data-part="active-bar"
+      className="nav-active-bar absolute inset-x-0 -bottom-0.5 h-0.5 rounded-full bg-accent-600 dark:bg-accent-400 forced-colors:bg-[CanvasText]"
+    />
+  );
+}
 
 export default function Navbar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -71,6 +89,7 @@ export default function Navbar() {
                 <li>
                   <Link to="/about" className={barLink}>
                     About
+                    <ActiveBar />
                   </Link>
                 </li>
                 <Popover as="li" className="relative">
@@ -83,6 +102,7 @@ export default function Navbar() {
                       className="h-4 w-4 motion-safe:transition-transform group-data-open:rotate-180"
                       aria-hidden="true"
                     />
+                    <ActiveBar />
                   </PopoverButton>
                   <PopoverPanel className="absolute right-0 top-full z-50 w-44 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-1 shadow-lg">
                     {({ close }) => (
@@ -101,6 +121,7 @@ export default function Navbar() {
                 <li>
                   <Link to="/contact" className={barLink}>
                     Contact
+                    <ActiveBar />
                   </Link>
                 </li>
               </ul>
@@ -135,6 +156,8 @@ export default function Navbar() {
               </ul>
             )}
           </DisclosurePanel>
+
+          <ScrollProgress />
         </>
       )}
     </Disclosure>

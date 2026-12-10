@@ -113,4 +113,16 @@ describe('Index Route (/)', () => {
     expect(mainElement).not.toHaveTextContent(/computational irreducibility/);
     expect(mainElement).not.toHaveTextContent(/Thanks for taking the time/);
   });
+
+  test('separates the hero and its sections with the shared divider', async () => {
+    const { main, mainElement } = await renderHome();
+    const dividers = mainElement.querySelectorAll('[data-part="section-divider"]');
+    expect(dividers).toHaveLength(2);
+    for (const divider of dividers) {
+      expect(divider).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(dividers[0].previousElementSibling).toBe(main.getByRole('region', { name: 'Christopher De Jesus' }));
+    expect(dividers[0].nextElementSibling).toBe(main.getByRole('region', { name: 'Featured projects' }));
+    expect(dividers[1].nextElementSibling).toBe(main.getByRole('region', { name: 'Browse by area' }));
+  });
 });

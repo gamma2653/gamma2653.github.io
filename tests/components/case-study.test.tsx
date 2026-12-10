@@ -127,4 +127,13 @@ describe('CaseStudyCard (compact)', () => {
     expect(link).toHaveAttribute('href', '/robotics');
     expect(link).not.toHaveAttribute('target');
   });
+
+  test('the thumbnail zooms inside its frame while the card is hovered, motion-safe', async () => {
+    renderWithRouter(<CaseStudyCard study={study} variant="compact" />);
+    const thumbnail = await screen.findByAltText('Sample Study screenshot');
+    expect(thumbnail).toHaveClass('motion-safe:group-hover:scale-105');
+    expect(thumbnail).not.toHaveClass('group-hover:scale-105');
+    expect(thumbnail.parentElement).toHaveClass('overflow-hidden', 'rounded-lg');
+    expect(thumbnail.closest('.group')).not.toBeNull();
+  });
 });

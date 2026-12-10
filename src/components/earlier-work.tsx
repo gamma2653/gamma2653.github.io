@@ -1,5 +1,6 @@
 import type { Project } from '../data/projects';
 import ProjectArt from './project-art';
+import SectionDivider from './section-divider';
 import Tag from './tag';
 import { externalLink } from '../lib/external-link';
 
@@ -14,7 +15,8 @@ export default function EarlierWork({ projects }: EarlierWorkProps) {
   }
 
   return (
-    <section aria-labelledby="earlier-work-heading" className="mt-10 sm:mt-12">
+    <section aria-labelledby="earlier-work-heading">
+      <SectionDivider />
       <h2 id="earlier-work-heading" className="font-display text-xl sm:text-2xl font-bold mb-2">
         Earlier work
       </h2>
