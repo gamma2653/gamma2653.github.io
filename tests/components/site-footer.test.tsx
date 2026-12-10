@@ -5,6 +5,9 @@ import {
   AXON_MIN_PX,
   DELIVERED_NOTE,
   FLAT_TRACE,
+  FOCUS_INTRO,
+  FOCUS_NOTE,
+  FOCUS_STILL_INTRO,
   FOOTER_SPIKE_EVENT,
   HINT_NOTE,
   REFRACTORY_MS,
@@ -283,6 +286,82 @@ describe('SiteFooter', () => {
     const toggle = footer.getByRole('button', { name: 'Spike sound' });
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  describe('Focus on the network', () => {
+    const focusButton = () => screen.getByRole('button', { name: 'Focus on the network' });
+
+    test('sweeps the page away for a view with the network and the neuron, and brings it back', async () => {
+      const { footer, press, part } = renderFooter();
+      press(3);
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      fireEvent.click(focusButton());
+      const view = within(await screen.findByRole('dialog', { name: 'The network' }));
+      expect(view.getByText(FOCUS_INTRO)).toBeInTheDocument();
+      expect(document.querySelector('[data-part="network-focus"] canvas')).not.toBeNull();
+
+      // The neuron is in the view now, not in the footer, and it is the same neuron.
+      expect(footer.queryByRole('button', { name: 'Stimulate the neuron' })).toBeNull();
+      const stimulate = view.getByRole('button', { name: 'Stimulate the neuron' });
+      await waitFor(() => expect(stimulate).toHaveFocus());
+      expect(view.getByRole('status')).toHaveTextContent('1 spike fired.');
+      expect(document.querySelector('[data-part="rhythm"]')).toHaveTextContent(FOCUS_NOTE);
+      wait(REFRACTORY_MS);
+      for (let pressed = 0; pressed < 3; pressed++) fireEvent.click(stimulate);
+      expect(view.getByRole('status')).toHaveTextContent('2 spikes fired.');
+
+      fireEvent.click(view.getByRole('button', { name: 'Show the page' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(footer.getByRole('button', { name: 'Stimulate the neuron' })).toBeInTheDocument());
+      expect(footer.getByRole('status')).toHaveTextContent('2 spikes fired.');
+      expect(focusButton()).toHaveFocus();
+      wait(RHYTHM_GAP_MS);
+      await waitFor(() => expect(part('rhythm')).toHaveTextContent(HINT_NOTE));
+    });
+
+    test('Escape closes the view', async () => {
+      renderFooter();
+      fireEvent.click(focusButton());
+      const dialog = await screen.findByRole('dialog', { name: 'The network' });
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    test('a spike taken in the view is not said to reach the top of the page', async () => {
+      const take = (event: Event) => event.preventDefault();
+      window.addEventListener(FOOTER_SPIKE_EVENT, take);
+      try {
+        const { footer, part } = renderFooter();
+        fireEvent.click(focusButton());
+        const view = within(await screen.findByRole('dialog'));
+        for (let pressed = 0; pressed < 3; pressed++) fireEvent.click(view.getByRole('button', { name: /Stimulate/ }));
+        fireEvent.click(view.getByRole('button', { name: 'Show the page' }));
+        await waitFor(() => expect(footer.getByRole('status')).toHaveTextContent('1 spike fired.'));
+        wait(RHYTHM_GAP_MS);
+        await waitFor(() => expect(part('rhythm')).toHaveTextContent(HINT_NOTE));
+      } finally {
+        window.removeEventListener(FOOTER_SPIKE_EVENT, take);
+      }
+    });
+
+    test('says the network is at rest where motion is reduced', async () => {
+      setReducedMotion(true);
+      renderFooter();
+      fireEvent.click(focusButton());
+      const view = within(await screen.findByRole('dialog'));
+      expect(view.getByText(FOCUS_STILL_INTRO)).toBeInTheDocument();
+    });
+
+    test('the sweep is motion-safe', async () => {
+      renderFooter();
+      fireEvent.click(focusButton());
+      await screen.findByRole('dialog');
+      const panel = document.querySelector('[data-part="network-focus"]')!;
+      const moving = panel.className.split(' ').filter((name) => name.includes('transition') || name.includes('duration'));
+      expect(moving.length).toBeGreaterThan(0);
+      for (const name of moving) expect(name.startsWith('motion-safe:')).toBe(true);
+    });
   });
 
   test('a hint opens the keyboard shortcuts', () => {

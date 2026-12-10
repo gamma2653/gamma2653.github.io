@@ -4,6 +4,8 @@
  * fire now and then, and send spikes along their connections; a spike that
  * arrives pushes its neighbour toward firing, so small cascades run across
  * the field. The pointer excites the neurons near it and nudges them aside.
+ * The same field, made quiet, is the network of the footer's focused view
+ * (src/components/network-focus.tsx).
  *
  * Everything here is pure: all randomness comes from `field.random`, so a
  * field is the same for the same seed (the reduced-motion still frame never
@@ -28,12 +30,15 @@ export type Neuron = {
   refractory: number;
   /** 1 just after firing, fading to 0 over GLOW_MS. */
   glow: number;
+  /** The latest wave this neuron fired in (quiet fields only; see `Field.waves`). */
+  wave: number;
 };
 
 /** An undirected connection; a spike travels along it away from the neuron that fired. */
 export type Synapse = { a: number; b: number; length: number; weight: number };
 
-export type Spike = { synapse: number; from: number; travelled: number };
+/** `wave` is the wave the spike belongs to in a quiet field, and 0 otherwise. */
+export type Spike = { synapse: number; from: number; travelled: number; wave: number };
 
 export type Field = {
   width: number;
@@ -44,6 +49,16 @@ export type Field = {
   links: number[][];
   spikes: Spike[];
   random: () => number;
+  /**
+   * A quiet field makes no activity of its own: no random kicks, and no
+   * neuron fires unless a tap or a volley fires it or a spike from one of
+   * those reaches it. Each tap or volley starts a wave, and a neuron fires
+   * at most once per wave, so a wave spreads out through the field and ends
+   * instead of echoing round its loops.
+   */
+  quiet: boolean;
+  /** How many waves a quiet field has carried; the latest wave's number. */
+  waves: number;
 };
 
 /** Most neurons a field ever holds, whatever its size. */
@@ -88,6 +103,10 @@ export const MAX_VOLLEY = 4;
 export const VOLLEY_LIFT = 0.2;
 /** Longest step taken at once, so a stalled tab never jumps. */
 export const MAX_STEP_MS = 64;
+/** A spike in a quiet field delivers this many times its weight, so a wave carries well beyond its first neurons. */
+export const QUIET_GAIN = 1.6;
+/** Pixels a spike travels per millisecond in a quiet field: a wave crosses in a few seconds. */
+export const QUIET_SPIKE_SPEED = 0.3;
 
 /** Where the opening spike and the still frame's burst start, as fractions of the field. */
 export const ANCHOR = { x: 0.55, y: 0.7 };
@@ -117,7 +136,7 @@ export function nodeCountFor(width: number, height: number): number {
  * Scatters neurons over a jittered grid (one per cell, in random cells) and
  * connects each to its nearest neighbours.
  */
-export function createField(width: number, height: number, seed: number): Field {
+export function createField(width: number, height: number, seed: number, quiet = false): Field {
   const random = createRandom(seed);
   const count = nodeCountFor(width, height);
   const neurons: Neuron[] = [];
@@ -143,6 +162,7 @@ export function createField(width: number, height: number, seed: number): Field 
         v: random() * 0.5,
         refractory: 0,
         glow: 0,
+        wave: 0,
       });
     }
   }
@@ -168,7 +188,7 @@ export function createField(width: number, height: number, seed: number): Field 
     }
   });
 
-  return { width, height, neurons, synapses, links, spikes: [], random };
+  return { width, height, neurons, synapses, links, spikes: [], random, quiet, waves: 0 };
 }
 
 /** Index of the neuron whose home is nearest to `point` within `reach`, or -1. */
@@ -190,24 +210,32 @@ export function anchorOf(field: Field): number {
   return nearestNeuron(field, { x: field.width * ANCHOR.x, y: field.height * ANCHOR.y });
 }
 
-/** Fires a neuron: it resets, glows and sends a spike along each of its connections. */
-export function fire(field: Field, index: number): void {
+/** Fires a neuron: it resets, glows and sends a spike along each of its connections. `wave` is the wave it fires in (quiet fields). */
+export function fire(field: Field, index: number, wave = 0): void {
   const neuron = field.neurons[index];
   if (!neuron) return;
   neuron.v = 0;
   neuron.refractory = REFRACTORY_MS;
   neuron.glow = 1;
+  neuron.wave = wave;
   for (const synapse of field.links[index]) {
     if (field.spikes.length >= MAX_SPIKES) break;
-    field.spikes.push({ synapse, from: index, travelled: 0 });
+    field.spikes.push({ synapse, from: index, travelled: 0, wave });
   }
+}
+
+/** The number of a new wave in a quiet field; 0 in any other. */
+function nextWave(field: Field): number {
+  if (!field.quiet) return 0;
+  field.waves += 1;
+  return field.waves;
 }
 
 /** A tap or click: fires the nearest neuron within reach. Returns its index, or -1. */
 export function stimulate(field: Field, point: Point): number {
   const index = nearestNeuron(field, point, STIMULUS_REACH);
   if (index < 0 || field.neurons[index].refractory > 0) return -1;
-  fire(field, index);
+  fire(field, index, nextWave(field));
   return index;
 }
 
@@ -247,7 +275,8 @@ export function volley(field: Field, count: number): number[] {
     fired.push(index);
   }
   excite(field, VOLLEY_LIFT);
-  for (const index of fired) fire(field, index);
+  const wave = nextWave(field);
+  for (const index of fired) fire(field, index, wave);
   return fired;
 }
 
@@ -255,25 +284,40 @@ export function volley(field: Field, count: number): number[] {
  * Advances the field by `dtMs` (capped at MAX_STEP_MS). Spikes travel and
  * deliver their weight; neurons leak, take their drive, random kicks and the
  * pointer's input, and fire at threshold. `pointer` is in field coordinates,
- * or null when there is none.
+ * or null when there is none. A quiet field takes no random kicks and fires
+ * only as its waves pass (see `Field.quiet`).
  */
 export function step(field: Field, dtMs: number, pointer: Point | null = null): void {
   const dt = Math.min(dtMs, MAX_STEP_MS);
   if (!(dt > 0)) return;
-  const { neurons, synapses, random } = field;
+  const { neurons, synapses, random, quiet } = field;
 
+  const speed = quiet ? QUIET_SPIKE_SPEED : SPIKE_SPEED;
   const travelling: Spike[] = [];
+  const arrivals: { index: number; wave: number }[] = [];
   for (const spike of field.spikes) {
     const synapse = synapses[spike.synapse];
-    spike.travelled += SPIKE_SPEED * dt;
+    spike.travelled += speed * dt;
     if (spike.travelled < synapse.length) {
       travelling.push(spike);
       continue;
     }
-    const target = neurons[synapse.a === spike.from ? synapse.b : synapse.a];
-    if (target.refractory <= 0) target.v += synapse.weight;
+    const index = synapse.a === spike.from ? synapse.b : synapse.a;
+    const target = neurons[index];
+    if (target.refractory > 0) continue;
+    if (!quiet) {
+      target.v += synapse.weight;
+      continue;
+    }
+    // A quiet field: the neuron fires in the wave of the spike that brings it to threshold, once per wave.
+    if (target.wave >= spike.wave) continue;
+    target.v += synapse.weight * QUIET_GAIN;
+    if (target.v >= THRESHOLD) arrivals.push({ index, wave: spike.wave });
   }
   field.spikes = travelling;
+  for (const { index, wave } of arrivals) {
+    if (neurons[index].wave < wave) fire(field, index, wave);
+  }
 
   const ease = 1 - Math.exp(-dt / EASE_MS);
   const firing: number[] = [];
@@ -303,8 +347,8 @@ export function step(field: Field, dtMs: number, pointer: Point | null = null): 
       return;
     }
     neuron.v += (RESTING_DRIVE + input - neuron.v / LEAK_MS) * dt;
-    if (random() < NOISE_RATE * dt) neuron.v += KICK_MIN + random() * (KICK_MAX - KICK_MIN);
-    if (neuron.v >= THRESHOLD) firing.push(index);
+    if (!quiet && random() < NOISE_RATE * dt) neuron.v += KICK_MIN + random() * (KICK_MAX - KICK_MIN);
+    if (!quiet && neuron.v >= THRESHOLD) firing.push(index);
   });
   for (const index of firing) fire(field, index);
 }

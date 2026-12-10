@@ -112,6 +112,100 @@ test.describe('footer', () => {
     });
   });
 
+  test.describe('Focus on the network', () => {
+    function view(page: Page) {
+      const dialog = page.getByRole('dialog', { name: 'The network' });
+      return {
+        dialog,
+        canvas: dialog.locator('canvas'),
+        status: dialog.getByRole('status'),
+        button: dialog.getByRole('button', { name: 'Stimulate the neuron' }),
+        close: dialog.getByRole('button', { name: 'Show the page' }),
+      };
+    }
+
+    test.describe('with motion', () => {
+      test.use({ reducedMotion: 'no-preference' });
+
+      test('sweeps the page away, leaving a quiet network that only the neuron fires', async ({ page }) => {
+        await page.goto(url('/software'));
+        const open = page.getByRole('button', { name: 'Focus on the network' });
+        await open.click();
+        const { dialog, canvas, status, button, close } = view(page);
+        await expect(dialog).toBeVisible();
+        await expect(button).toBeFocused();
+        // The view covers the page once it has swept in, and the page under it cannot be reached.
+        const panel = page.locator('[data-part="network-focus"]');
+        await expect(panel).toHaveCSS('clip-path', 'inset(0px)');
+        await expect(dialog).toHaveAttribute('aria-modal', 'true');
+        await expect(panel).toHaveCSS('position', 'fixed');
+        const viewport = page.viewportSize()!;
+        const box = (await panel.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
+        expect(box.height).toBeGreaterThanOrEqual(viewport.height - 1);
+        await page.keyboard.press('Tab');
+        await expect(close).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(button).toBeFocused();
+
+        // Nothing fires on its own, however long it is left.
+        await expect(canvas).toHaveAttribute('data-state', 'running');
+        await expect(canvas).toHaveAttribute('data-active', 'false');
+        await page.waitForTimeout(3000);
+        await expect(canvas).toHaveAttribute('data-active', 'false');
+        await expect(canvas).not.toHaveAttribute('data-volleys');
+
+        await burst(button, 3);
+        await expect(status).toHaveText('1 spike fired.');
+        await expect(canvas).toHaveAttribute('data-volleys', '1');
+        await expect(canvas).toHaveAttribute('data-active', 'true');
+        // The wave crosses the network and ends.
+        await expect(canvas).toHaveAttribute('data-active', 'false', { timeout: 30000 });
+
+        await close.click();
+        await expect(dialog).toBeHidden();
+        const { status: docked } = neuron(page);
+        await expect(docked).toHaveText('1 spike fired.');
+        await expect(open).toBeFocused();
+      });
+
+      test('Escape brings the page back', async ({ page }) => {
+        await page.goto(url('/contact'));
+        await page.getByRole('button', { name: 'Focus on the network' }).click();
+        const { dialog, button } = view(page);
+        await expect(button).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(neuron(page).button).toBeVisible();
+      });
+
+      test('on the home page the hero network keeps its own activity', async ({ page }) => {
+        await page.goto(url('/'));
+        const hero = page.getByRole('region', { name: 'Christopher De Jesus' }).locator('canvas');
+        await expect(hero).toHaveAttribute('data-state', 'running');
+        await expect(hero).toHaveAttribute('data-active', 'true', { timeout: 15000 });
+      });
+    });
+
+    test.describe('under reduced motion', () => {
+      test.use({ reducedMotion: 'reduce' });
+
+      test('the view appears at once with the network at rest', async ({ page }) => {
+        await page.goto(url('/contact'));
+        await page.getByRole('button', { name: 'Focus on the network' }).click();
+        const { dialog, canvas, status, button, close } = view(page);
+        await expect(dialog).toContainText('Motion is reduced on this device');
+        await expect(canvas).toHaveAttribute('data-state', 'still');
+        await expect(page.locator('[data-part="network-focus"]')).toHaveCSS('transition-duration', '0s');
+        await burst(button, 3);
+        await expect(status).toHaveText('1 spike fired.');
+        await expect(canvas).not.toHaveAttribute('data-volleys');
+        await close.click();
+        await expect(dialog).toBeHidden();
+      });
+    });
+  });
+
   test('Back to top scrolls up and focuses the main content without changing the route', async ({ page }) => {
     await page.goto(url('/software'));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

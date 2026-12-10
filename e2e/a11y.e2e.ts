@@ -62,6 +62,20 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ).toEqual([]);
     });
 
+    test('the focused network view has no WCAG 2.1 A/AA violations', async ({ page }) => {
+      await page.goto(url('/contact'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.getByRole('button', { name: 'Focus on the network' }).click();
+      await expect(page.getByRole('dialog', { name: 'The network' })).toBeVisible();
+      await expect(page.locator('[data-part="network-focus"]')).toHaveCSS('clip-path', 'inset(0px)');
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        violations.map(({ id, help, nodes }) => ({ id, help, targets: nodes.map((node) => node.target.join(' ')) })),
+      ).toEqual([]);
+    });
+
     test('the nav\'s buttons show the same focus ring as its links', async ({ page, isMobile }) => {
       test.skip(isMobile, 'keyboard focus is checked on desktop');
       await page.goto(url('/'));

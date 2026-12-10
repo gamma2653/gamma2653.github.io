@@ -197,6 +197,13 @@ export function rhythmNote(hz: number): string {
 export const HINT_NOTE = 'Press twice a second or faster to fire it.';
 /** The same line once a spike has reached the network behind the home hero. */
 export const DELIVERED_NOTE = 'Your spikes reach the network at the top of the page.';
+/** The same line in the focused view (src/components/network-focus.tsx). */
+export const FOCUS_NOTE = 'Each spike enters the network from below.';
+
+/** What the focused view says under its title. */
+export const FOCUS_INTRO = 'Quiet until you fire it. Stimulate the neuron, or click a neuron in the network.';
+/** The same line where motion is reduced: the network is drawn but nothing runs through it. */
+export const FOCUS_STILL_INTRO = 'Motion is reduced on this device, so the network is shown at rest.';
 
 /**
  * Sent on `window` for every spike, so a network on the page can take it

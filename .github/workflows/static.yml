@@ -10,18 +10,19 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-  # Pull request previews. Both of these run this file as it is on master, with
-  # master checked out: a pull request's code is never checked out or run here.
-  # Its preview is a build artifact made by its own CI run, which has no
+  # Pull request previews: a pull request's CI has finished, so its preview
+  # artifact is ready. This runs the file as it is on master, with master
+  # checked out: a pull request's code is never checked out or run here. Its
+  # preview is a build artifact made by its own CI run, which has no
   # permissions; this workflow only unpacks it (scripts/collect-previews.sh).
   #
-  # A pull request's CI has finished, so its preview artifact is ready.
+  # Nothing runs when a pull request is closed (GitHub does not allow
+  # `pull_request_target` on public repositories by default): a merged one is
+  # followed by the push to master, and the preview of one closed unmerged
+  # comes down with the next deployment.
   workflow_run:
     workflows: ["CI"]
     types: [completed]
-  # A pull request was closed, so its preview comes down.
-  pull_request_target:
-    types: [closed]
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
@@ -42,12 +43,8 @@ jobs:
   # for a preview runs it only when this commit has not been deployed before.
   plan:
     name: Plan
-    # Of the CI runs, only those of pull requests matter here. A pull request into another
-    # branch than master runs this on that branch, which may not deploy: its preview comes
-    # down with the next deployment instead.
-    if: >-
-      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request') &&
-      (github.event_name != 'pull_request_target' || github.event.pull_request.base.ref == github.event.repository.default_branch)
+    # Of the CI runs, only those of pull requests matter here.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       actions: read
