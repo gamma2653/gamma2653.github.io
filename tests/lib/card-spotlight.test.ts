@@ -69,9 +69,11 @@ describe('cardSpotlight', () => {
   });
 
   test('rounds to two decimals and never returns negative zero', () => {
-    const spot = cardSpotlight(card, 101, 150);
-    expect(spot).toEqual({ x: 0.33, y: 50, tiltX: 0, tiltY: -2.98 });
-    expect(Object.is(spot?.tiltX, -0)).toBe(false);
+    expect(cardSpotlight(card, 101, 150)).toEqual({ x: 0.33, y: 50, tiltX: 0, tiltY: -2.98 });
+    // Just below the centre: a tilt of about -0.003deg, which rounds to -0 unless normalised.
+    const flat = cardSpotlight(card, 250, 150.1);
+    expect(Object.is(flat?.tiltX, -0)).toBe(false);
+    expect(flat?.tiltX).toBe(0);
   });
 
   test('has nothing for a card without a size or a point that is not a number', () => {

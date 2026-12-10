@@ -11,8 +11,7 @@ const half =
 
 /**
  * The break between the sections of a page (Home, Software, Robotics, About,
- * Contact): a flat
- * membrane trace with one action potential in the middle. The first time it
+ * Contact): a flat membrane trace with one action potential in the middle. The first time it
  * scrolls into view the spike draws itself and the trace runs out to both
  * sides, all `motion-safe:`; without IntersectionObserver or under reduced
  * motion it is drawn at once. Decorative (`aria-hidden`) and never printed.
