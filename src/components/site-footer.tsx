@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { ArrowUpIcon, SpeakerWaveIcon, SpeakerXMarkIcon } from '@heroicons/react/20/solid';
+import { ArrowUpIcon, ArrowsPointingOutIcon, SpeakerWaveIcon, SpeakerXMarkIcon } from '@heroicons/react/20/solid';
+import NetworkFocus from './network-focus';
 import { backToTop } from '../lib/footer';
 import {
   DELIVERED_NOTE,
   FLAT_TRACE,
+  FOCUS_NOTE,
   HINT_NOTE,
   RESTING_NOTE,
   THRESHOLD,
@@ -64,6 +66,10 @@ type SiteFooterProps = {
  * the network behind the home hero. "Spike sound" turns on a click per spike.
  * "Back to top" returns to the content.
  *
+ * "Focus on the network" opens `NetworkFocus`: the page is swept away and the
+ * neuron's controls move into a view with a quiet network, where only the
+ * visitor's spikes run. The neuron is the same one, so its count carries over.
+ *
  * Nothing runs until the first press, and everything stops once the neuron
  * is back at rest and its axon has faded.
  */
@@ -77,10 +83,15 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
   const [delivered, setDelivered] = useState(false);
   const [canSound] = useState(spikeSoundSupported);
   const [soundOn, setSoundOn] = useState(false);
+  const [focused, setFocused] = useState(false);
+  /** False while the neuron's controls are in the focused view, until it has swept away. */
+  const [docked, setDocked] = useState(true);
 
   const traceRef = useRef<SVGPathElement>(null);
   const pressRef = useRef<() => void>(() => {});
   const soundRef = useRef<SpikeSound | null>(null);
+  const focusedRef = useRef(false);
+  const stimulateRef = useRef<HTMLButtonElement>(null);
   const lit = spikes > 0;
 
   useEffect(() => {
@@ -149,7 +160,8 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
         setSpikes(model.spikes);
         setTravel(travelMs(model.strength));
         soundRef.current?.play();
-        if (sendSpike(model.strength)) setDelivered(true);
+        // In the focused view the spike is taken by the network in front of the visitor, not the one up the page.
+        if (sendSpike(model.strength) && !focusedRef.current) setDelivered(true);
       }
       passing = outcome === 'fired' ? null : outcome;
       setNote(pressNote(outcome, model));
@@ -171,6 +183,17 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
     [],
   );
 
+  // The view opens with the neuron under the visitor's hand. Headless UI focuses it too
+  // (`data-autofocus`), but not after a tap on a touch screen.
+  useEffect(() => {
+    if (!focused) return;
+    const focus = () => stimulateRef.current?.focus({ preventScroll: true });
+    focus();
+    if (typeof window.requestAnimationFrame !== 'function') return;
+    const frame = window.requestAnimationFrame(focus);
+    return () => window.cancelAnimationFrame(frame);
+  }, [focused]);
+
   function toggleSound() {
     if (soundRef.current) {
       soundRef.current.close();
@@ -186,7 +209,119 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
     setSoundOn(true);
   }
 
+  function openFocus() {
+    focusedRef.current = true;
+    setFocused(true);
+    setDocked(false);
+  }
+
+  function closeFocus() {
+    focusedRef.current = false;
+    setFocused(false);
+  }
+
   const SoundIcon = soundOn ? SpeakerWaveIcon : SpeakerXMarkIcon;
+
+  const neuron = (
+    <>
+      <button
+        type="button"
+        data-state={phase}
+        ref={stimulateRef}
+        data-autofocus={docked ? undefined : true}
+        onClick={() => pressRef.current()}
+        className={footerButton}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="size-4 text-accent-600 dark:text-accent-400 motion-safe:transition-transform motion-safe:group-hover:scale-110"
+        >
+          <path d="M3 4l4 4M3 16l4-4M10 2v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
+          <circle
+            cx="10"
+            cy="10"
+            r="3.5"
+            fill="currentColor"
+            className="group-data-[state=refractory]:opacity-30 motion-safe:transition-opacity"
+          />
+          <path d="M13.5 10H19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        Stimulate the neuron
+      </button>
+
+      <svg
+        data-part="trace"
+        aria-hidden="true"
+        viewBox={`0 0 ${TRACE_WIDTH} ${TRACE_HEIGHT}`}
+        className="hidden motion-safe:block h-6 w-[72px] shrink-0 overflow-visible text-accent-600 dark:text-accent-400"
+      >
+        <line
+          x1="0"
+          x2={TRACE_WIDTH}
+          y1={traceY(THRESHOLD)}
+          y2={traceY(THRESHOLD)}
+          strokeWidth="1"
+          strokeDasharray="2 3"
+          className="stroke-gray-300 dark:stroke-gray-600"
+        />
+        <path
+          ref={traceRef}
+          d={FLAT_TRACE}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <span
+        data-part="axon"
+        data-strength={strength}
+        aria-hidden="true"
+        className="relative block h-3 w-20 sm:w-28 shrink-0 overflow-hidden"
+      >
+        <span
+          data-part="fibre"
+          style={{ height: axonWidth(strength) }}
+          className={clsx(
+            'absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-full motion-safe:transition-[height,background-color] motion-safe:duration-300',
+            strength > 0 ? 'bg-accent-300 dark:bg-accent-800' : 'bg-gray-300 dark:bg-gray-600',
+          )}
+        />
+        {lit && (
+          <span
+            key={spikes}
+            data-part="spike"
+            style={{ animationDuration: `${travel}ms` }}
+            className="absolute inset-0 hidden motion-safe:block motion-safe:animate-spike-travel"
+          >
+            <span className="absolute left-0 top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent-500 dark:bg-accent-400" />
+          </span>
+        )}
+        <span
+          key={`terminal-${spikes}`}
+          data-part="terminal"
+          data-lit={lit ? 'true' : 'false'}
+          style={{ animationDuration: `${Math.round(travel * FLASH_PER_TRAVEL)}ms` }}
+          className={clsx(
+            'absolute right-0 top-1/2 size-2.5 -translate-y-1/2 rounded-full',
+            lit ? 'bg-accent-600 dark:bg-accent-400 motion-safe:animate-terminal-flash' : 'bg-gray-300 dark:bg-gray-600',
+          )}
+        />
+      </span>
+
+      <div className="w-64 max-w-full">
+        <p role="status" className="tabular-nums">
+          {note}
+        </p>
+        <p data-part="rhythm" className="mt-0.5 text-xs tabular-nums">
+          {rate !== null ? rhythmNote(rate) : !docked ? FOCUS_NOTE : delivered ? DELIVERED_NOTE : HINT_NOTE}
+        </p>
+      </div>
+    </>
+  );
 
   return (
     <footer className="print:hidden border-t border-gray-200 dark:border-gray-700">
@@ -211,97 +346,9 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <button type="button" data-state={phase} onClick={() => pressRef.current()} className={footerButton}>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              className="size-4 text-accent-600 dark:text-accent-400 motion-safe:transition-transform motion-safe:group-hover:scale-110"
-            >
-              <path d="M3 4l4 4M3 16l4-4M10 2v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-              <circle
-                cx="10"
-                cy="10"
-                r="3.5"
-                fill="currentColor"
-                className="group-data-[state=refractory]:opacity-30 motion-safe:transition-opacity"
-              />
-              <path d="M13.5 10H19" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            Stimulate the neuron
-          </button>
+          {docked && neuron}
 
-          <svg
-            data-part="trace"
-            aria-hidden="true"
-            viewBox={`0 0 ${TRACE_WIDTH} ${TRACE_HEIGHT}`}
-            className="hidden motion-safe:block h-6 w-[72px] shrink-0 overflow-visible text-accent-600 dark:text-accent-400"
-          >
-            <line
-              x1="0"
-              x2={TRACE_WIDTH}
-              y1={traceY(THRESHOLD)}
-              y2={traceY(THRESHOLD)}
-              strokeWidth="1"
-              strokeDasharray="2 3"
-              className="stroke-gray-300 dark:stroke-gray-600"
-            />
-            <path
-              ref={traceRef}
-              d={FLAT_TRACE}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-          </svg>
-
-          <span
-            data-part="axon"
-            data-strength={strength}
-            aria-hidden="true"
-            className="relative block h-3 w-20 sm:w-28 shrink-0 overflow-hidden"
-          >
-            <span
-              data-part="fibre"
-              style={{ height: axonWidth(strength) }}
-              className={clsx(
-                'absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-full motion-safe:transition-[height,background-color] motion-safe:duration-300',
-                strength > 0 ? 'bg-accent-300 dark:bg-accent-800' : 'bg-gray-300 dark:bg-gray-600',
-              )}
-            />
-            {lit && (
-              <span
-                key={spikes}
-                data-part="spike"
-                style={{ animationDuration: `${travel}ms` }}
-                className="absolute inset-0 hidden motion-safe:block motion-safe:animate-spike-travel"
-              >
-                <span className="absolute left-0 top-1/2 size-2 -translate-y-1/2 rounded-full bg-accent-500 dark:bg-accent-400" />
-              </span>
-            )}
-            <span
-              key={`terminal-${spikes}`}
-              data-part="terminal"
-              data-lit={lit ? 'true' : 'false'}
-              style={{ animationDuration: `${Math.round(travel * FLASH_PER_TRAVEL)}ms` }}
-              className={clsx(
-                'absolute right-0 top-1/2 size-2.5 -translate-y-1/2 rounded-full',
-                lit ? 'bg-accent-600 dark:bg-accent-400 motion-safe:animate-terminal-flash' : 'bg-gray-300 dark:bg-gray-600',
-              )}
-            />
-          </span>
-
-          <div className="w-64 max-w-full">
-            <p role="status" className="tabular-nums">
-              {note}
-            </p>
-            <p data-part="rhythm" className="mt-0.5 text-xs tabular-nums">
-              {rate !== null ? rhythmNote(rate) : delivered ? DELIVERED_NOTE : HINT_NOTE}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canSound && (
               <button
                 type="button"
@@ -315,6 +362,14 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
               </button>
             )}
 
+            <button type="button" aria-haspopup="dialog" onClick={openFocus} className={footerButton}>
+              Focus on the network
+              <ArrowsPointingOutIcon
+                aria-hidden="true"
+                className="size-4 motion-safe:transition-transform motion-safe:group-hover:scale-110"
+              />
+            </button>
+
             <button type="button" onClick={backToTop} className={footerButton}>
               Back to top
               <ArrowUpIcon
@@ -325,6 +380,10 @@ export default function SiteFooter({ now = clock }: SiteFooterProps) {
           </div>
         </div>
       </div>
+
+      <NetworkFocus open={focused} onClose={closeFocus} onClosed={() => setDocked(true)}>
+        {neuron}
+      </NetworkFocus>
     </footer>
   );
 }
