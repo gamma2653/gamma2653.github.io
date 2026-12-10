@@ -196,7 +196,7 @@ Key routes:
 
 ## Continuous Integration
 
-- `.github/workflows/ci.yml` runs on every pull request and is called by the deploy workflow: lint + typecheck, unit tests, build + `check:dist`, Playwright (one job per browser project), Lighthouse CI, `npm audit` for production dependencies, and dependency review on pull requests. The `CI passed` job is the single check to require in branch protection
+- `.github/workflows/ci.yml` runs on every pull request and is called by the deploy workflow: lint + typecheck, unit tests, build + `check:dist` (plus, on pull requests, the preview build; see *Pull request previews*), Playwright (one job per browser project), Lighthouse CI, `npm audit` for production dependencies, and dependency review on pull requests. The `CI passed` job is the single check to require in branch protection
 - `.github/workflows/links.yml` checks external links weekly, and on pull requests that touch `README.md`, `src/data/` or `src/routes/`
 - `.github/dependabot.yml` opens weekly grouped updates for npm packages and GitHub Actions
 - Size budgets are in `scripts/check-dist.mjs`; raise them deliberately when the site legitimately grows
@@ -207,6 +207,15 @@ Key routes:
 - Pushing to `master` triggers the workflow, which runs the full CI suite (`ci.yml`), builds, and publishes the `dist/` artifact to GitHub Pages
 - Production build goes to `dist/`, which is gitignored and must **never** be committed
 - `npm run deploy` (`gh-pages` package) is a manual alternative to the workflow
+
+### Pull request previews
+
+- Every open pull request is also published, at `https://gamma2653.github.io/pr-preview/pr-<number>/`, and the deploy workflow leaves one comment on the pull request with the link. GitHub Pages serves one site per repository, so the previews are folders of the live site: each deployment carries master plus all current previews
+- CI's build job builds the pull request a second time with `PREVIEW_BASE=/pr-preview/pr-<number>/` (read in `rsbuild.config.ts`: assets are loaded from that folder, the output goes to `dist-preview/`, and a `robots` `noindex` tag is added) and uploads it as the artifact `preview-pr-<number>`, kept 30 days. Without `PREVIEW_BASE` the build is unchanged. In Git Bash on Windows set `MSYS2_ENV_CONV_EXCL=PREVIEW_BASE` too, or the shell rewrites the path
+- `static.yml` also runs when a pull request's CI finishes (`workflow_run`) and when a pull request is closed (`pull_request_target`). Both run the workflow as it is on master with master checked out; a pull request's code is never checked out or run there. `scripts/collect-previews.sh` unpacks the artifacts into `dist/pr-preview/` before the Pages upload
+- Only open pull requests from branches of this repository whose author is not a bot get a preview (not forks, not Dependabot), because previews are served from the live site's address
+- Every run deploys master too, so its `plan` job runs CI first unless that master commit has already been deployed
+- A preview appears a few minutes after CI finishes, is replaced on each push, and comes down on the first deployment after the pull request is closed or its artifact expires. Changes to these workflows only take effect once they are on master, and `npm run deploy` publishes without previews
 - Uses hash history routing (`/#/about`) so deep links and refresh work with GitHub Pages static hosting
 
 ## Important Notes

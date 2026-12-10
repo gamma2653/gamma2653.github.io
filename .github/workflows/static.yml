@@ -1,4 +1,5 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Deploys the site to GitHub Pages: the live site from master, plus a preview
+# of every open pull request under /pr-preview/pr-<number>/.
 name: Deploy static content to Pages
 
 on:
@@ -9,6 +10,19 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+  # Pull request previews. Both of these run this file as it is on master, with
+  # master checked out: a pull request's code is never checked out or run here.
+  # Its preview is a build artifact made by its own CI run, which has no
+  # permissions; this workflow only unpacks it (scripts/collect-previews.sh).
+  #
+  # A pull request's CI has finished, so its preview artifact is ready.
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  # A pull request was closed, so its preview comes down.
+  pull_request_target:
+    types: [closed]
+
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
@@ -17,21 +31,67 @@ permissions:
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+# Skipping a queued run loses nothing: every run deploys the whole of master and all the previews there are.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
+  # Every run publishes master as well as the previews, so master must have
+  # passed CI whatever started the run. A push always runs it; a run started
+  # for a preview runs it only when this commit has not been deployed before.
+  plan:
+    name: Plan
+    # Of the CI runs, only those of pull requests matter here. A pull request into another
+    # branch than master runs this on that branch, which may not deploy: its preview comes
+    # down with the next deployment instead.
+    if: >-
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request') &&
+      (github.event_name != 'pull_request_target' || github.event.pull_request.base.ref == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      ci: ${{ steps.plan.outputs.ci }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ] || [ "$EVENT" = workflow_dispatch ]; then
+            echo "ci=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          deployed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/static.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq .total_count)"
+          if [ "$deployed" -gt 0 ]; then
+            echo "master at $GITHUB_SHA has been deployed before: CI is not run again"
+            echo "ci=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "ci=true" >>"$GITHUB_OUTPUT"
+          fi
+
   # The full pull-request suite (lint, types, unit, build checks, end-to-end,
   # Lighthouse, audit) must pass before anything is deployed.
   ci:
+    needs: plan
+    if: needs.plan.outputs.ci == 'true'
     uses: ./.github/workflows/ci.yml
 
   build:
-    needs: ci
+    needs: [plan, ci]
+    # `ci` is skipped when master has been deployed before; anything else but success stops here.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     environment:
       name: github-pages
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      actions: read
+      pull-requests: read
+    outputs:
+      previews: ${{ steps.previews.outputs.previews }}
     steps:
       - name: Checkout your repository using git
         uses: actions/checkout@v7
@@ -39,6 +99,11 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      - name: Add the pull request previews
+        id: previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/collect-previews.sh "$GITHUB_REPOSITORY" dist
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v6
@@ -48,13 +113,48 @@ jobs:
           path: 'dist'
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # Tells the pull request whose CI started this run where its preview is, in
+  # one comment that is updated on later runs.
+  comment:
+    name: Link the preview
+    needs: [build, deploy]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && github.event_name == 'workflow_run' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEWS: ${{ needs.build.outputs.previews }}
+          # Empty for a pull request from a fork, which gets no preview.
+          NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          SITE: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          [ -n "$NUMBER" ] || exit 0
+          [ -n "$PREVIEWS" ] || PREVIEWS='{}'
+          sha="$(jq -r --arg number "$NUMBER" '.[$number] // empty' <<<"$PREVIEWS")"
+          [ -n "$sha" ] || { echo "#$NUMBER has no preview in this deployment"; exit 0; }
+          marker='<!-- pr-preview -->'
+          body="$(printf '%s\n**Preview:** %spr-preview/pr-%s/\n\nBuilt from %s. It is updated after each push once CI has finished, and taken down when this pull request is closed.' \
+            "$marker" "${SITE:-https://gamma2653.github.io/}" "$NUMBER" "$sha")"
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\") | select(.body | startswith(\"$marker\"))] | first // empty | .id")"
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$body" >/dev/null
+          fi
