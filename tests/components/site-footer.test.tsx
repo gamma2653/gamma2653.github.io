@@ -328,6 +328,18 @@ describe('SiteFooter', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     });
 
+    test('a close asked for while the view sweeps in still closes it', async () => {
+      const { footer } = renderFooter();
+      // Opened and closed in one task: the close comes before the sweep in can have ended.
+      act(() => {
+        fireEvent.click(focusButton());
+        fireEvent.click(screen.getByRole('button', { name: 'Show the page' }));
+      });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await waitFor(() => expect(footer.getByRole('button', { name: 'Stimulate the neuron' })).toBeInTheDocument());
+      expect(focusButton()).toHaveFocus();
+    });
+
     test('a spike taken in the view is not said to reach the top of the page', async () => {
       const take = (event: Event) => event.preventDefault();
       window.addEventListener(FOOTER_SPIKE_EVENT, take);
