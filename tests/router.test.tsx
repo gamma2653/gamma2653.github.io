@@ -22,6 +22,10 @@ describe('createAppRouter', () => {
     expect(router.state.location.pathname).toBe('/about');
   });
 
+  test('wraps navigations in View Transitions where the browser has them', () => {
+    expect(createAppRouter().options.defaultViewTransition).toBe(true);
+  });
+
   test('builds hash-based hrefs', () => {
     expect(createAppRouter().history.createHref('/contact')).toContain(
       '#/contact',

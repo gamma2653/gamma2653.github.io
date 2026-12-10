@@ -24,6 +24,8 @@ const cases: Array<[string, string]> = [
   ['/robotics', pageTitle('Robotics')],
   ['/academics', pageTitle('Academics & Research')],
   ['/contact', pageTitle('Contact')],
+  // The not-found page renders under the root route and keeps the site title.
+  ['/no-such-page', SITE.title],
 ];
 
 describe('Route document titles', () => {

@@ -49,7 +49,7 @@ Key routes:
 - `/about` - About page: narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
 - `/software`, `/robotics`, `/academics` - Project category pages
 - `/contact` - Contact page: a header with a decorative synapse ("you" to "me"; transmitter crosses the cleft three times, motion-safe), numbered channel cards (contact form, LinkedIn, GitHub) whose node fills and pings on hover or focus, and a closing line to the projects
-- Any other path - the not-found page (`src/components/not-found.tsx`, the root route's `notFoundComponent`, so it renders inside the normal layout): "Signal lost", the missing path, a "Did you mean ...?" link from `closestPage()` in `src/lib/not-found.ts` (aliases such as `resume`, prefixes, then a few typos by edit distance; tested in `tests/lib/not-found.test.ts`), links to every page, and a severed-axon drawing. Its document title is `pageTitle(NOT_FOUND_PAGE)` ("Page not found | ..."), set by the root route's `head()` when its match is `globalNotFound`, and tested in `tests/routes/head.test.tsx`. It is not a file route, so it is not in `e2e/pages.ts` or `lighthouserc.json`; `e2e/not-found.e2e.ts` covers it, including axe
+- Any other address - the root route's `notFoundComponent` (`src/components/not-found.tsx`) renders inside the layout; it keeps the site title and is tested as `/no-such-page` in `e2e/pages.ts` and `lighthouserc.json`
 - SpikeServe (an interactive page where a visitor builds a spiking neural network and sees what it does) is **taken down for now**: it has no route and no link. Its components, client and tests are kept. See *SpikeServe page* below for how to bring it back
 
 ### Component Structure
@@ -57,7 +57,6 @@ Key routes:
 **Layout Components** (in `src/components/`):
 - `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and the in-flow `SiteFooter`
 - `site-footer.tsx` - `SiteFooter`: copyright with the computed year, a "Fire a neuron" button (each press sends a spike down a tiny `aria-hidden` axon under `motion-safe:` and lights its terminal; a `role=status` line counts spikes with `spikeNote()`) and "Back to top" (`backToTop()` scrolls up, smoothly unless reduced motion, and focuses `<main>` without touching the hash route). Helpers in `src/lib/footer.ts`. It has no internal `Link`, because `Page` is tested without a router
-- `not-found.tsx` - `NotFound`, the page for unknown routes (see *Key routes*)
 - `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `new-tab-hint.tsx` - `NewTabHint`, a hidden "Opens in a new tab" text rendered once in `__root.tsx`; links spread `externalLink` from `src/lib/external-link.ts` (target, rel and `aria-describedby` pointing at it), so screen readers announce it without changing link names. Use `externalLink` for every external link
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
@@ -81,6 +80,9 @@ Key routes:
 - `project-grid.tsx` - `ProjectGrid` lays `ProjectCard`s out in a responsive grid (1 column, 2 from `sm`, 3 from `lg`)
 - `neural-backdrop.tsx` - `NeuralBackdrop`, the canvas of spiking neurons behind the home hero. The simulation is pure and seeded in `src/lib/neural-field.ts` (leaky integrate-and-fire neurons, capped at `MAX_NODES`; tested in `tests/lib/neural-field.test.ts`); the component only draws it. It animates with `requestAnimationFrame` only while on screen, the tab is visible and motion is allowed, and draws one deterministic still frame under reduced motion; `data-state` on the canvas says which (`running`, `paused`, `still`, `off`). It reacts to the pointer, taps and scrolling, is `aria-hidden` and `pointer-events: none`, is hidden when printing and in forced-colors mode, sizes itself for `devicePixelRatio` (at most 2, and again when the ratio changes, e.g. on another screen) and takes its ink from its own accent classes (`text-*` for connections, `stroke-*` for spikes), redrawing on a theme switch. Tune its liveliness with the constants at the top of `neural-field.ts`
 - `project-art.tsx` - `ProjectArt` draws a project's generated art as inline SVG (`thumbnail` 16:9 slot or small `glyph`, which leaves out the shapes the generator marks `texture` (the raster's threshold line, the circuit's background traces with their pads) and draws the faint fills it keeps at the soft tone), always `aria-hidden`. The pure generator `projectArt(seed, category)` in `src/lib/project-art.ts` is deterministic in the seed (use the project id) and has one family per category: spike raster (academics), circuit traces and a robot arm (robotics), code outline and dependency graph (software), capped at `MAX_SHAPES` elements. Everything is `currentColor` with accent/gray classes; outlined shapes use `forced-colors:fill-[Canvas]`; the hover pulse and zoom are `motion-safe:group-hover:` and need a `group` ancestor
+- `theme-toggle.tsx` - `ThemeToggle`: one inline SVG that morphs between moon (light theme) and sun (dark theme), `data-icon` says which; where View Transitions exist and motion is allowed, the new theme is revealed as a circle growing from the button (helpers in `src/lib/motion.ts`)
+- `not-found.tsx` - `NotFound`, the 404 page: the requested address, a membrane trace that never reaches threshold (`role="img"`, drawn with `animate-trace-draw`) and links to every page
+- `spike-egg.tsx` - `SpikeEgg`, the easter egg rendered in `__root.tsx`: typing `spike` outside a field shows a toast in an always-present `role="status"` region (Dismiss, Escape or 6 s close it). Logic and the console greeting called from `main.tsx` live in `src/lib/easter-egg.ts`; it makes no network request
 
 **SpikeServe page** (in `src/components/spikeserve/`, client in `src/lib/spikeserve.ts`). Taken down for now. To bring it back: restore `src/routes/spikeserve.tsx` (a route at `/spikeserve` rendering `<Page><Lab /></Page>`), move `recorded/spikeserve/` back to `public/spikeserve/`, restore the card on `/academics`, and add the route again to `tests/routes/head.test.tsx`, `e2e/pages.ts` and `lighthouserc.json`; reverting the commit that took it down does all of it.
 - `lab.tsx` - `Lab` is the whole page body: ready-made networks, the editor (form or JSON), the Run button and the results. Takes `serviceUrl` so tests can give it a service
@@ -117,7 +119,7 @@ Key routes:
 - `animate-backdrop-in` - slow fade-in of the hero's `NeuralBackdrop`
 - `animate-spike-travel`, `animate-terminal-flash` - the footer neuron's spike and terminal (one run per press)
 - `animate-transmit` - the contact synapse's transmitter (three runs, then rests)
-- `animate-axon-pulse`, `animate-spark` - the not-found neuron's pulse and spark (three runs, then rests)
+- `animate-trace-draw` (draws a path with `pathLength="1"`) and `animate-toast-in` - defined in the site-wide touches block at the end of `src/styles.css`, which has its own `@theme`; add new site-wide motion there rather than to the first `@theme`
 - Decorative animations run a fixed number of times and rest in a meaningful still state; nothing loops on its own
 
 **Base styles**: `body` carries the page background and text colour, `#root` is a full-height flex column (which keeps the footer at the bottom on short pages), and links are accent coloured with no visited colour and an accent `:focus-visible` outline.
@@ -128,6 +130,9 @@ Key routes:
 - The footer is a normal in-flow element after `<main>` (never `fixed`) and is hidden when printing
 
 **Motion**: all animation, transitions that move things, and hover transforms must use `motion-safe:` variants (e.g. `motion-safe:animate-page-in`, `motion-safe:hover:-translate-y-1`) so nothing moves under `prefers-reduced-motion: reduce`.
+- Route changes run inside a View Transition (`defaultViewTransition` in `src/router.tsx`) where the browser has one: the nav (`.vt-nav`) stays still and the old page lifts away above the new one. Under reduced motion every view-transition animation is off; without View Transitions `page-in` alone is the transition
+- A theme switch sets `data-theme-switch` on `<html>` for the length of its transition, which folds the nav into the circular reveal
+- Interactive cards lift on hover and on keyboard focus inside (`has-focus-visible:`), and settle when pressed; nav bar links show a teal `::after` bar on hover, focus and open; in-text links have a half-strength underline that fills in on hover
 
 ### Key Patterns
 
@@ -167,7 +172,8 @@ Key routes:
 - End-to-end tests live in `e2e/` as `*.e2e.ts` (Playwright, not picked up by Rstest) and run against `rsbuild preview` in Chromium, Firefox, WebKit and a mobile viewport: every route (deep link, refresh, images, overflow, link targets), navigation, theme toggle, print, and axe WCAG 2.1 A/AA checks in light and dark
 - `e2e/home.e2e.ts` covers the home hero: the backdrop is decorative and click-through, still under reduced motion (and redrawn on a theme switch), running with motion, paused on a hidden tab or off-screen, hidden in forced-colors mode (Chromium); `a11y.e2e.ts` also runs axe on `/` with motion once the entrance has finished
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
-- `e2e/not-found.e2e.ts` covers the not-found page (layout, suggestion, overflow, axe in light and dark); `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
+- `e2e/touches.e2e.ts` covers the site-wide touches (not-found way back, theme switch, route changes, easter egg) with and without reduced motion
+- `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
 
 ## Continuous Integration
 

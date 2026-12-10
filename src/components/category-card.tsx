@@ -13,7 +13,11 @@ export default function CategoryCard({ category, image }: CategoryCardProps) {
 
   return (
     <Link to={`/${category}`} className="group grid min-w-0 no-underline text-inherit hover:text-inherit">
-      <Card interactive>
+      {/* The whole card is the link, so keyboard focus on it lifts the card too. */}
+      <Card
+        interactive
+        className="group-focus-visible:border-accent-400 group-focus-visible:shadow-lg motion-safe:group-focus-visible:-translate-y-1"
+      >
         <img
           src={image}
           alt=""

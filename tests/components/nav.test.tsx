@@ -153,6 +153,46 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: 'About' })).not.toHaveAttribute('aria-current');
   });
 
+  test('is its own view-transition group, so it stays still on route changes', async () => {
+    renderNav();
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toHaveClass('vt-nav');
+  });
+
+  test('bar links sweep an underline in on hover and focus, motion-safe', async () => {
+    renderNav();
+    for (const link of [
+      await screen.findByRole('link', { name: 'About' }),
+      screen.getByRole('link', { name: 'Contact' }),
+      screen.getByRole('button', { name: 'Projects' }),
+    ]) {
+      expect(link).toHaveClass(
+        'no-underline',
+        'after:scale-x-0',
+        'hover:after:scale-x-100',
+        'focus-visible:after:scale-x-100',
+        'motion-safe:after:transition-transform',
+      );
+      expect(link).not.toHaveClass('after:transition-transform');
+    }
+  });
+
+  test('the Projects chevron only turns with a transition under motion-safe', async () => {
+    renderNav();
+    const chevron = (await screen.findByRole('button', { name: 'Projects' })).querySelector('svg');
+    expect(chevron).toHaveClass('motion-safe:transition-transform', 'group-data-open:rotate-180');
+    expect(chevron).not.toHaveClass('transition-transform');
+  });
+
+  test('the brand logo only moves on hover under motion-safe', async () => {
+    renderNav();
+    const brand = await screen.findByRole('link', { name: 'Christopher De Jesus' });
+    expect(brand).toHaveClass('group', 'no-underline');
+    for (const logo of brand.querySelectorAll('img')) {
+      expect(logo).toHaveClass('motion-safe:group-hover:-rotate-12');
+      expect(logo).not.toHaveClass('group-hover:-rotate-12');
+    }
+  });
+
   test('renders the theme toggle', async () => {
     renderNav();
     expect(

@@ -6,7 +6,10 @@ import { routeTree } from './routeTree.gen'
 // Hash history keeps every route under the single index.html that GitHub Pages
 // serves, so deep links (/#/about), refresh and Back/Forward all work.
 export function createAppRouter(history: RouterHistory = createHashHistory()) {
-  return createRouter({ routeTree, history, scrollRestoration: true })
+  // Each navigation runs inside a View Transition where the browser has one
+  // (see the transition block in src/styles.css); elsewhere it runs directly
+  // and Page's page-in animation is the whole transition.
+  return createRouter({ routeTree, history, scrollRestoration: true, defaultViewTransition: true })
 }
 
 declare module '@tanstack/react-router' {

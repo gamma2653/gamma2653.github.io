@@ -12,6 +12,18 @@ describe('CategoryCard', () => {
     expect(link).toHaveClass('no-underline', 'text-inherit');
   });
 
+  test('keyboard focus on the link lifts the card, motion-safe', async () => {
+    renderWithRouter(<CategoryCard category="robotics" image="/robotics.webp" />);
+    const link = await screen.findByRole('link', { name: /Robotics/ });
+    expect(link).toHaveClass('group');
+    const surface = within(link).getByRole('heading', { level: 3 }).parentElement as HTMLElement;
+    expect(surface).toHaveClass(
+      'group-focus-visible:border-accent-400',
+      'motion-safe:group-focus-visible:-translate-y-1',
+    );
+    expect(surface).not.toHaveClass('group-focus-visible:-translate-y-1');
+  });
+
   test('renders the category label as a level-3 heading', async () => {
     renderWithRouter(<CategoryCard category="academics" image="/academics.webp" />);
     expect(await screen.findByRole('heading', { level: 3, name: 'Academics' })).toBeInTheDocument();
