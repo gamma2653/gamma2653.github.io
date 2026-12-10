@@ -48,6 +48,35 @@ describe('Card', () => {
     expect(card).not.toHaveClass('has-focus-visible:-translate-y-1');
   });
 
+  test('has no spotlight unless asked', () => {
+    const { container } = render(<Card interactive reveal={false}>Body</Card>);
+    expect(container.querySelector('[data-part="card-spotlight"]')).toBeNull();
+    expect(screen.getByText('Body')).not.toHaveClass('card-tilt');
+  });
+
+  test('spotlight adds a decorative light layer behind the content and a tilt host', () => {
+    render(<Card spotlight reveal={false}>Body</Card>);
+    const surface = screen.getByText('Body');
+    const light = surface.querySelector(':scope > [data-part="card-spotlight"]') as HTMLElement;
+    expect(light).not.toBeNull();
+    expect(light).toHaveAttribute('aria-hidden', 'true');
+    expect(light).toHaveClass('card-spotlight');
+    expect(light).toBeEmptyDOMElement();
+    expect(surface.firstElementChild).toBe(light);
+    expect(surface).toHaveClass('card-tilt', 'relative', 'isolate', 'motion-safe:transition');
+    expect(surface).not.toHaveClass('transition');
+  });
+
+  test('with reveal, the light sits on the surface, not on the wrapper', () => {
+    render(<Card as="article" spotlight>Body</Card>);
+    const surface = screen.getByText('Body');
+    const wrapper = surface.parentElement as HTMLElement;
+    expect(wrapper.tagName).toBe('ARTICLE');
+    expect(wrapper).not.toHaveClass('card-tilt');
+    expect(surface).toHaveClass('card-tilt');
+    expect(surface.querySelector(':scope > [data-part="card-spotlight"]')).not.toBeNull();
+  });
+
   test('merges className onto the surface', () => {
     render(<Card reveal={false} className="custom-card">Body</Card>);
     expect(screen.getByText('Body')).toHaveClass('custom-card', 'rounded-xl');

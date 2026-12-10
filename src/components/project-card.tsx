@@ -20,7 +20,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
   const meta = [org, year].filter(Boolean).join(' · ');
 
   return (
-    <Card as="article" interactive className="group flex flex-col">
+    <Card as="article" interactive spotlight className="group flex flex-col">
       {images.length > 0 ? (
         <button
           type="button"

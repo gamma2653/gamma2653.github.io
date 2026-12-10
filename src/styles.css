@@ -290,3 +290,67 @@ html[data-theme-switch] .nav-active-bar {
     }
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Project-card spotlight (card.tsx with `spotlight`, src/lib/card-spotlight.ts):
+ * a soft teal light follows the pointer, or sits on whatever has keyboard focus
+ * inside the card, and the card dips slightly toward it. Card only writes
+ * --card-spot-x/y and --card-tilt-x/y; this block decides when they show.
+ * None of it exists under reduced motion, in print or in forced-colors mode.
+ * The tilt uses `transform`, which Tailwind's lift (`translate`) and image
+ * zoom (`scale`) leave alone.
+ * ------------------------------------------------------------------------- */
+
+.card-spotlight {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-spotlight {
+    --card-spot-color: color-mix(in oklab, var(--color-accent-500) 14%, transparent);
+    display: block;
+    position: absolute;
+    inset: 0;
+    /* Behind the content: the surface is `isolate`, so this stays above its background. */
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background-image: radial-gradient(
+      circle 20rem at var(--card-spot-x, 50%) var(--card-spot-y, 0%),
+      var(--card-spot-color),
+      transparent 70%
+    );
+    transition: opacity 300ms ease-out;
+  }
+
+  .dark .card-spotlight {
+    --card-spot-color: color-mix(in oklab, var(--color-accent-400) 18%, transparent);
+  }
+
+  /* Keyboard: the light and tilt point at whatever has visible focus inside. */
+  .card-tilt:has(:focus-visible) {
+    transform: perspective(60rem) rotateX(var(--card-tilt-x, 0deg)) rotateY(var(--card-tilt-y, 0deg));
+  }
+
+  .card-tilt:has(:focus-visible) > .card-spotlight {
+    opacity: 1;
+  }
+}
+
+/* Pointer: only where hovering is real, so a tap never leaves a card tilted. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .card-tilt:hover {
+    transform: perspective(60rem) rotateX(var(--card-tilt-x, 0deg)) rotateY(var(--card-tilt-y, 0deg));
+  }
+
+  .card-tilt:hover > .card-spotlight {
+    opacity: 1;
+  }
+}
+
+@media print, (forced-colors: active) {
+  .card-spotlight {
+    display: none;
+  }
+}

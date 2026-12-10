@@ -82,7 +82,7 @@ export default function CaseStudyCard({ study, variant = 'full' }: CaseStudyCard
   ];
 
   return (
-    <Card as="article">
+    <Card as="article" spotlight>
       <h3 className="font-display text-xl sm:text-2xl font-bold leading-snug">{title}</h3>
       {meta && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{meta}</p>}
 

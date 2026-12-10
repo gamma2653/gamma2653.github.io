@@ -1,12 +1,28 @@
 import clsx from 'clsx';
 import Reveal from './reveal';
+import { spotlightAtFocus, spotlightAtPointer } from '../lib/card-spotlight';
 
 type CardProps = {
   as?: 'div' | 'article' | 'section' | 'li';
   interactive?: boolean;
   reveal?: boolean;
+  /**
+   * A soft teal light that follows the pointer, or sits on whatever has
+   * keyboard focus inside, and a slight tilt toward it. When it shows is
+   * decided in `src/styles.css` (`.card-spotlight`): never under reduced
+   * motion, in print or in forced-colors mode.
+   */
+  spotlight?: boolean;
   className?: string;
   children?: React.ReactNode;
+}
+
+function followPointer(event: React.PointerEvent<HTMLElement>) {
+  spotlightAtPointer(event.currentTarget, event.pointerType, event.clientX, event.clientY);
+}
+
+function followFocus(event: React.FocusEvent<HTMLElement>) {
+  spotlightAtFocus(event.currentTarget, event.target);
 }
 
 /**
@@ -14,12 +30,14 @@ type CardProps = {
  *
  * `className` always lands on the surface. With `reveal` (the default) the
  * surface is wrapped in a `Reveal` that takes the `as` tag, so the scroll-in
- * transition and the hover lift never compete for the same element.
+ * transition and the hover lift never compete for the same element. With
+ * `spotlight` the light layer and its handlers are on the surface too.
  */
 export default function Card({
   as: Tag = 'div',
   interactive = false,
   reveal = true,
+  spotlight = false,
   className,
   children,
 }: CardProps) {
@@ -29,16 +47,33 @@ export default function Card({
     // back when pressed. Only the movement is motion-safe.
     interactive &&
       'motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1 hover:shadow-lg hover:shadow-accent-900/10 hover:border-accent-400 motion-safe:active:translate-y-0 active:shadow-md has-focus-visible:border-accent-400 has-focus-visible:shadow-lg motion-safe:has-focus-visible:-translate-y-1',
+    // The tilt eases in and out; the light layer below sits behind the content.
+    spotlight && 'card-tilt relative isolate motion-safe:transition motion-safe:duration-200',
     className,
+  );
+  const follow = spotlight ? { onPointerMove: followPointer, onFocus: followFocus } : undefined;
+  const content = spotlight ? (
+    <>
+      <span aria-hidden="true" data-part="card-spotlight" className="card-spotlight" />
+      {children}
+    </>
+  ) : (
+    children
   );
 
   if (!reveal) {
-    return <Tag className={surface}>{children}</Tag>;
+    return (
+      <Tag className={surface} {...follow}>
+        {content}
+      </Tag>
+    );
   }
 
   return (
     <Reveal as={Tag}>
-      <div className={clsx('h-full', surface)}>{children}</div>
+      <div className={clsx('h-full', surface)} {...follow}>
+        {content}
+      </div>
     </Reveal>
   );
 }

@@ -81,6 +81,17 @@ describe('Contact Route (/contact)', () => {
     }
   });
 
+  test('separates the channels from the closing line with the shared divider', async () => {
+    renderRoute('/contact');
+    await screen.findByRole('heading', { name: /Get in Touch/ });
+    const main = screen.getByRole('main');
+    const dividers = main.querySelectorAll('[data-part="section-divider"]');
+    expect(dividers).toHaveLength(1);
+    expect(within(main).getByRole('list').nextElementSibling).toBe(dividers[0]);
+    expect(dividers[0].nextElementSibling).toHaveTextContent(/Every channel ends at the same neuron/);
+    expect(dividers[0]).toHaveAttribute('aria-hidden', 'true');
+  });
+
   test('renders GitHub link in page content', async () => {
     renderRoute('/contact');
     await screen.findByRole('heading', { name: /Get in Touch/ });

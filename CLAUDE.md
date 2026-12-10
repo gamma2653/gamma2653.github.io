@@ -61,13 +61,13 @@ Key routes:
 - `new-tab-hint.tsx` - `NewTabHint`, a hidden "Opens in a new tab" text rendered once in `__root.tsx`; links spread `externalLink` from `src/lib/external-link.ts` (target, rel and `aria-describedby` pointing at it), so screen readers announce it without changing link names. Use `externalLink` for every external link
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories. The current page's bar link shows a teal active bar (`.nav-active-bar` in `src/styles.css`: only the active one is displayed and carries `view-transition-name: nav-active`, so it glides to the new link inside the route's View Transition). `ScrollProgress` sits along its bottom edge
 - `scroll-progress.tsx` - `ScrollProgress`, a 2px teal reading-progress bar on the nav's bottom edge (`scrollProgress()` in `src/lib/motion.ts`); updated at most once per frame by writing `transform` inline (never add `scale-x-*` classes to it), hidden on pages too short to scroll (`data-state="idle"`), `aria-hidden` and not printed; only its easing is `motion-safe:`
-- `section-divider.tsx` - `SectionDivider`, the shared break between page sections (Home, Software, Robotics, and the top of `EarlierWork`): a trace with one action potential whose spike draws in (`animate-trace-draw`) and whose halves run out to the sides on first intersection, motion-safe; `aria-hidden`, not printed. It brings its own vertical margin
+- `section-divider.tsx` - `SectionDivider`, the shared break between page sections (Home, Software, Robotics, About between its header and the numbered sections, Contact between the channels and the closing line, and the top of `EarlierWork`): a trace with one action potential whose spike draws in (`animate-trace-draw`) and whose halves run out to the sides on first intersection, motion-safe; `aria-hidden`, not printed. It brings its own vertical margin
 - `timeline.tsx` - `Timeline` (an `ol`) and `TimelineEntry` (an `li`): entries on a teal rail whose node fills and pings once and whose rail draws down when the entry is reached (`data-reached`), motion-safe. Only the decoration moves, so content never prints invisible; the rail and nodes are `print:hidden`. Used by `ExperienceList` and `/academics`
 - `collage.tsx` - Image collage component for project showcases; the enlarged view (`ImageModal`) steps through its images with Previous/Next and the arrow keys
 - `container.tsx` - General container component
 - `image.tsx` - Image wrapper utilities
 - `image-modal.tsx` - `ImageModal` shows one enlarged image in a dialog; optional `onPrevious`/`onNext` add Previous/Next image buttons and the Left/Right arrow keys
-- `card.tsx` - `Card` surface (`as`, `interactive` hover lift, `reveal` on by default); with `reveal` the `as` tag is a `Reveal` wrapper around the surface
+- `card.tsx` - `Card` surface (`as`, `interactive` hover lift, `reveal` on by default, opt-in `spotlight`); with `reveal` the `as` tag is a `Reveal` wrapper around the surface. `spotlight` (on for `ProjectCard` and the full `CaseStudyCard`) adds an `aria-hidden` light layer and writes the pointer's, or the visibly focused element's, position into `--card-spot-x/y` and `--card-tilt-x/y` (helpers in `src/lib/card-spotlight.ts`; touch is ignored); the `.card-spotlight` block at the end of `src/styles.css` decides when the light and the tilt show
 - `reveal.tsx` - `Reveal` fades/slides content in once on first intersection (uses `src/lib/use-in-view.ts`); shows content immediately without IntersectionObserver or under reduced motion
 - `page-header.tsx` - `PageHeader` renders the page `h1` plus an optional lead paragraph block
 - `tag.tsx` - `Tag` small rounded accent chip used for technology labels
@@ -138,6 +138,7 @@ Key routes:
 **Motion**: all animation, transitions that move things, and hover transforms must use `motion-safe:` variants (e.g. `motion-safe:animate-page-in`, `motion-safe:hover:-translate-y-1`) so nothing moves under `prefers-reduced-motion: reduce`.
 - Route changes run inside a View Transition (`defaultViewTransition` in `src/router.tsx`) where the browser has one: the nav (`.vt-nav`) stays still and the old page lifts away above the new one. Under reduced motion every view-transition animation is off; without View Transitions `page-in` alone is the transition
 - A theme switch sets `data-theme-switch` on `<html>` for the length of its transition, which folds the nav into the circular reveal
+- Project cards (Software, Robotics, Academics) also carry a teal spotlight that follows the pointer, or sits on what has keyboard focus inside, and tilt up to 3° toward it (less on large cards); the tilt is a `transform`, so it composes with the `translate` lift and `scale` zoom. It is plain CSS under `prefers-reduced-motion: no-preference` (hover only with `(hover: hover)`) and hidden in print and forced-colors mode
 - Interactive cards lift on hover and on keyboard focus inside (`has-focus-visible:`), and settle when pressed; their images zoom slightly inside a clipped frame on hover (`CARD_IMAGE_ZOOM` in `src/lib/motion.ts`); nav bar links show a teal `::after` bar on hover, focus and open, and the active bar slides between links on route changes; in-text links have a half-strength underline that fills in on hover
 
 ### Key Patterns
@@ -180,6 +181,8 @@ Key routes:
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
 - `e2e/touches.e2e.ts` covers the site-wide touches (not-found way back, theme switch, route changes, easter egg) with and without reduced motion
 - `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
+- `e2e/cards.e2e.ts` covers the project-card spotlight: present on every card on Software, Robotics and Academics, following the pointer and keyboard focus with motion, absent under reduced motion and in forced colours
+- `e2e/dividers.e2e.ts` covers the About and Contact section dividers: decorative, drawn in on arrival with motion, drawn at once without animations under reduced motion, not printed
 - `e2e/nav.e2e.ts` covers the nav: bar and menu links, the reading progress bar, and that only the current page's active bar carries the `nav-active` view-transition name
 
 ## Continuous Integration

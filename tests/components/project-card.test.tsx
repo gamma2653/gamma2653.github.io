@@ -109,6 +109,14 @@ describe('ProjectCard', () => {
     expect(thumbnail.closest('.group')).not.toBeNull();
   });
 
+  test('carries the spotlight on its card surface', () => {
+    render(<ProjectCard project={base} />);
+    const light = screen.getByRole('article').querySelector('[data-part="card-spotlight"]') as HTMLElement;
+    expect(light).not.toBeNull();
+    expect(light).toHaveAttribute('aria-hidden', 'true');
+    expect(light.parentElement).toHaveClass('card-tilt', 'group');
+  });
+
   test('draws the same art for the same project and different art for another', () => {
     const project = { ...base, images: undefined };
     const art = (rendered: ReturnType<typeof render>) =>
