@@ -1,4 +1,5 @@
 import { MAIN_CONTENT_ID } from './main-content';
+import { prefersReducedMotion } from './motion';
 
 /** What the footer neuron says before it has fired. */
 export const RESTING_NOTE = 'Resting at -70 mV.';
@@ -11,12 +12,6 @@ export function spikeNote(count: number): string {
   if (spikes % 100 === 0) return `${spikes} spikes. You may be part neuron.`;
   if (spikes % 10 === 0) return `${spikes} spikes. Fire together, wire together.`;
   return `${spikes} spikes fired.`;
-}
-
-/** True when the user asked for reduced motion. False where matchMedia is missing (jsdom). */
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**

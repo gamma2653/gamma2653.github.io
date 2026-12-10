@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, describe } from '@rstest/core';
-import { RESTING_NOTE, backToTop, prefersReducedMotion, spikeNote } from '../../src/lib/footer';
+import { RESTING_NOTE, backToTop, spikeNote } from '../../src/lib/footer';
 import { MAIN_CONTENT_ID } from '../../src/lib/main-content';
 
 const originalMatchMedia = window.matchMedia;
@@ -46,21 +46,6 @@ describe('spikeNote', () => {
     expect(spikeNote(30)).toBe('30 spikes. Fire together, wire together.');
     expect(spikeNote(100)).toBe('100 spikes. You may be part neuron.');
     expect(spikeNote(200)).toBe('200 spikes. You may be part neuron.');
-  });
-});
-
-describe('prefersReducedMotion', () => {
-  test('is false without matchMedia', () => {
-    // @ts-expect-error - simulating an environment without matchMedia (jsdom)
-    window.matchMedia = undefined;
-    expect(prefersReducedMotion()).toBe(false);
-  });
-
-  test('follows the media query', () => {
-    setReducedMotion(true);
-    expect(prefersReducedMotion()).toBe(true);
-    setReducedMotion(false);
-    expect(prefersReducedMotion()).toBe(false);
   });
 });
 
