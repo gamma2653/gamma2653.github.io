@@ -23,7 +23,10 @@ for (const path of DIVIDER_PAGES) {
       test('is decorative and draws in once it is reached', async ({ page }) => {
         const divider = await openDivider(page, path);
         await expect(divider).toHaveAttribute('aria-hidden', 'true');
-        await divider.scrollIntoViewIfNeeded();
+        // Into the middle of the viewport: the divider only draws once it is above
+        // the bottom 10% (its observer's rootMargin), and scrollIntoViewIfNeeded
+        // would leave this 24px strip on the bottom edge, inside that band.
+        await divider.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         await expect(divider).toHaveAttribute('data-drawn', 'true');
         await divider.evaluate(async (element) => {
           await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished));
