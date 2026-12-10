@@ -105,3 +105,117 @@
     @apply dark:outline-accent-300;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Site-wide touches: route and theme transitions, in-text link underlines, and
+ * the animations of the not-found trace and the spike easter egg. Kept in one
+ * self-contained block so it merges cleanly with changes to the @theme above.
+ * ------------------------------------------------------------------------- */
+
+@theme {
+  --animate-trace-draw: trace-draw 1.4s ease-out both;
+  --animate-toast-in: toast-in 300ms ease-out both;
+
+  /* Draws a path that has pathLength="1" from start to end. */
+  @keyframes trace-draw {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* The navbar is its own view-transition group, so it stays still while the
+   page under it changes. A theme switch (theme-toggle.tsx) sets
+   data-theme-switch on <html> so the nav is revealed with everything else. */
+.vt-nav {
+  view-transition-name: site-nav;
+}
+
+html[data-theme-switch] .vt-nav {
+  view-transition-name: none;
+}
+
+::view-transition-group(site-nav),
+::view-transition-old(site-nav),
+::view-transition-new(site-nav) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Route change: the old page lifts away above the new one, which plays page-in. */
+  ::view-transition-old(root) {
+    z-index: 1;
+    animation: route-out 180ms ease-in both;
+  }
+
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  /* Theme switch: theme-toggle.tsx clips the new snapshot to a growing circle. */
+  html[data-theme-switch]::view-transition-old(root) {
+    z-index: auto;
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes route-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@layer base {
+  /* In-text links: a half-strength underline that fills in on hover and focus. */
+  a {
+    text-decoration-color: color-mix(in oklab, currentColor 50%, transparent);
+  }
+
+  a:hover,
+  a:focus-visible {
+    text-decoration-color: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a {
+      transition:
+        color 150ms ease,
+        text-decoration-color 150ms ease,
+        text-underline-offset 150ms ease;
+    }
+
+    a:hover {
+      text-underline-offset: 4px;
+    }
+  }
+}

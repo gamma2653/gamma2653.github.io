@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { RouterProvider } from '@tanstack/react-router'
 
 import { createAppRouter } from './router'
+import { greetConsole } from './lib/easter-egg'
 
 const router = createAppRouter()
 
@@ -18,3 +19,5 @@ if (!rootElement?.innerHTML) {
     </StrictMode>,
   )
 }
+
+greetConsole()

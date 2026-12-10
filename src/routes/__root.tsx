@@ -4,6 +4,8 @@ import '../styles.css'
 import Navbar from '../components/nav';
 import SkipLink from '../components/skip-link';
 import NewTabHint from '../components/new-tab-hint';
+import NotFound from '../components/not-found';
+import SpikeEgg from '../components/spike-egg';
 import { SITE } from '../lib/site';
 
 // Dev-only: the dynamic import sits behind a build-time constant, so the
@@ -18,6 +20,8 @@ const RouterDevtools = import.meta.env.DEV
 
 export const Route = createRootRoute({
   component: RootComponent,
+  // Any unknown hash route renders inside this layout, with the nav and footer.
+  notFoundComponent: NotFound,
   head: () => ({
     meta: [{ title: SITE.title }],
   })
@@ -32,6 +36,7 @@ function RootComponent() {
       <Navbar />
       <Outlet />
       <NewTabHint />
+      <SpikeEgg />
       {RouterDevtools && (
         <Suspense fallback={null}>
           <RouterDevtools position="bottom-right" />
