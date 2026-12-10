@@ -33,6 +33,16 @@ describe('Academics Route (/academics)', () => {
     ).toBeInTheDocument();
   });
 
+  test('opens with a hero header: kicker and the decorative spike raster motif', async () => {
+    const main = await renderMain('/academics');
+    const header = main
+      .getByRole('heading', { level: 1, name: 'Academic & Research Projects' })
+      .closest('header') as HTMLElement;
+    expect(header).toHaveAttribute('data-motif', 'raster');
+    expect(within(header).getByText('Research & study')).toBeInTheDocument();
+    expect(header.querySelector('svg[data-motif="raster"]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   test('renders every academics project title as a heading', async () => {
     const main = await renderMain('/academics');
     expect(CATEGORY_PROJECTS.length).toBeGreaterThan(0);

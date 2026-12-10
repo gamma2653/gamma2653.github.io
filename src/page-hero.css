@@ -1,0 +1,42 @@
+/* ---------------------------------------------------------------------------
+ * Page hero touches: the line-art motif beside a page heading
+ * (src/components/hero-motif.tsx). Imported at the top of src/styles.css and
+ * kept in its own file so it merges cleanly with the blocks there.
+ * ------------------------------------------------------------------------- */
+
+@theme {
+  /* A gear or a servo horn turns once, from the angle in --hero-turn to rest.
+     `backwards`, not `both`: it holds the start angle during the delay, then
+     lets go, so a resting part has no transform at all (a forwards fill would
+     leave an identity matrix applied for good). */
+  --animate-hero-turn: hero-turn 1.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+  @keyframes hero-turn {
+    from {
+      transform: rotate(var(--hero-turn, 0deg));
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+/* Decorative: never in the way of a click or a text selection, never printed,
+   and not shown in forced-colors (high contrast) mode. Plain CSS rather than
+   utilities, so it wins over the breakpoint utility that shows the motif. */
+.hero-motif {
+  pointer-events: none;
+  user-select: none;
+}
+
+@media print {
+  .hero-motif {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-motif {
+    display: none !important;
+  }
+}

@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { routeTree } from '../../src/routeTree.gen';
 import { LINKS } from '../../src/data/links';
+import { HERO_ENTER, HERO_STAGGER_MS } from '../../src/lib/page-hero';
 
 function renderRoute(path: string) {
   const router = createRouter({
@@ -79,6 +80,18 @@ describe('Contact Route (/contact)', () => {
       const names = (element.getAttribute('class') ?? '').split(' ').filter((name) => name.includes('animate-'));
       for (const name of names) expect(name.startsWith('motion-safe:')).toBe(true);
     }
+  });
+
+  test('the header rises in part by part with the shared entrance', async () => {
+    renderRoute('/contact');
+    const heading = await screen.findByRole('heading', { level: 1, name: /Get in Touch/ });
+    expect(heading).toHaveClass(HERO_ENTER);
+    const header = heading.closest('header') as HTMLElement;
+    const entering = Array.from(header.querySelectorAll<HTMLElement | SVGElement>('[class*="animate-hero-in"]'));
+    expect(entering.map((element) => element.tagName.toLowerCase())).toEqual(['p', 'h1', 'div', 'svg']);
+    expect(entering.map((element) => element.style.animationDelay)).toEqual(
+      [0, 1, 2, 3].map((step) => `${step * HERO_STAGGER_MS}ms`),
+    );
   });
 
   test('separates the channels from the closing line with the shared divider', async () => {

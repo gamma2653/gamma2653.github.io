@@ -1,9 +1,11 @@
 import { pageTitle } from '../lib/site';
 import { createFileRoute, Link } from '@tanstack/react-router'
 import clsx from 'clsx';
+import type { CSSProperties } from 'react';
 import Page from '../components/page';
 import { LINKS } from '../data/links';
 import { externalLink } from '../lib/external-link';
+import { HERO_ENTER, heroStep } from '../lib/page-hero';
 import Card from '../components/card';
 import SectionDivider from '../components/section-divider';
 
@@ -45,9 +47,9 @@ const TRANSMITTER_Y = [68, 80, 92];
  * cleft and receptors on the far side. The transmitter crosses the cleft a
  * few times (motion-safe only) and rests where it lands.
  */
-function Synapse({ className }: { className?: string }) {
+function Synapse({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 320 160" width="320" height="160" fill="none" className={className}>
+    <svg aria-hidden="true" viewBox="0 0 320 160" width="320" height="160" fill="none" className={className} style={style}>
       <g className={membrane} stroke="currentColor" strokeWidth="3" strokeLinecap="round">
         <path d="M0 80 H70" strokeWidth="4" />
         <path d="M70 66 C92 30 150 34 150 80 C150 126 92 130 70 94 Z" className={cytoplasm} />
@@ -90,17 +92,31 @@ function RouteComponent() {
     <Page>
       <header className="mb-8 sm:mb-12 grid items-center gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10">
         <div className="max-w-prose">
-          <p className="font-display text-sm font-semibold uppercase tracking-widest text-accent-700 dark:text-accent-300">
+          <p
+            className={`font-display text-sm font-semibold uppercase tracking-widest text-accent-700 dark:text-accent-300 ${HERO_ENTER}`}
+            style={heroStep(0)}
+          >
             Open channels
           </p>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">Get in Touch</h1>
-          <div className="mt-3 space-y-2 text-base sm:text-lg text-gray-600 dark:text-gray-300">
+          <h1
+            className={`mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight ${HERO_ENTER}`}
+            style={heroStep(1)}
+          >
+            Get in Touch
+          </h1>
+          <div
+            className={`mt-3 space-y-2 text-base sm:text-lg text-gray-600 dark:text-gray-300 ${HERO_ENTER}`}
+            style={heroStep(2)}
+          >
             <p>
               I'd love to hear from you! Pick whichever option works best and I'll get back to you as soon as possible.
             </p>
           </div>
         </div>
-        <Synapse className="hidden sm:block h-auto w-full max-w-sm md:justify-self-end" />
+        <Synapse
+          className={`hidden sm:block h-auto w-full max-w-sm md:justify-self-end ${HERO_ENTER}`}
+          style={heroStep(3)}
+        />
       </header>
 
       <ul className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">

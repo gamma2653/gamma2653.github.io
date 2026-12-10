@@ -19,7 +19,7 @@ export const Route = createFileRoute('/robotics')({
 function RouteComponent() {
   return (
     <Page>
-      <PageHeader title="Robotics">
+      <PageHeader title="Robotics" kicker="Hardware meets software" motif="gears">
         <p>My robotics projects combine hardware and software to create interactive systems and explore innovative applications of embedded systems.</p>
         <p>I contributed to several projects as part of Cornell Cup Robotics, a student project team focused on building autonomous robots.</p>
       </PageHeader>

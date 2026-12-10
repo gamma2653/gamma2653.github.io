@@ -147,4 +147,12 @@ describe('Software Route (/software)', () => {
     const earlier = screen.getByRole('region', { name: 'Earlier work' });
     expect(earlier.firstElementChild).toBe(dividers[1]);
   });
+
+  test('opens with a hero header: kicker and the decorative circuit motif', async () => {
+    const main = await renderMain('/software');
+    const header = main.getByRole('heading', { level: 1, name: 'Software' }).closest('header') as HTMLElement;
+    expect(header).toHaveAttribute('data-motif', 'circuit');
+    expect(within(header).getByText('Things I build')).toBeInTheDocument();
+    expect(header.querySelector('svg[data-motif="circuit"]')).toHaveAttribute('aria-hidden', 'true');
+  });
 });

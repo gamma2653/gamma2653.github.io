@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { ABOUT_SECTIONS, drawIn, goToSection, sectionNumber } from '../lib/about';
+import { HERO_ENTER, heroStep } from '../lib/page-hero';
 import { useInView } from '../lib/use-in-view';
 
 type AboutHeaderProps = {
@@ -88,7 +89,8 @@ export default function AboutHeader({ places, children }: AboutHeaderProps) {
         <div className="min-w-0 max-w-prose">
           <ol
             aria-label="Where I have been"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-xs font-semibold uppercase tracking-[0.2em] text-accent-700 sm:text-sm dark:text-accent-300"
+            className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-xs font-semibold uppercase tracking-[0.2em] text-accent-700 sm:text-sm dark:text-accent-300 ${HERO_ENTER}`}
+            style={heroStep(0)}
           >
             {places.map((place, index) => (
               <li key={place} className="flex items-center gap-2">
@@ -106,7 +108,10 @@ export default function AboutHeader({ places, children }: AboutHeaderProps) {
               </li>
             ))}
           </ol>
-          <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+          <h1
+            className={`mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl ${HERO_ENTER}`}
+            style={heroStep(1)}
+          >
             About <span className="text-accent-700 dark:text-accent-300">Me</span>
           </h1>
           <svg
@@ -130,12 +135,15 @@ export default function AboutHeader({ places, children }: AboutHeaderProps) {
       </div>
 
       {children && (
-        <div className="mt-6 max-w-prose space-y-3 text-base leading-relaxed text-gray-700 sm:mt-8 sm:space-y-4 sm:text-lg dark:text-gray-300">
+        <div
+          className={`mt-6 max-w-prose space-y-3 text-base leading-relaxed text-gray-700 sm:mt-8 sm:space-y-4 sm:text-lg dark:text-gray-300 ${HERO_ENTER}`}
+          style={heroStep(2)}
+        >
           {children}
         </div>
       )}
 
-      <nav aria-label="On this page" className="mt-8 sm:mt-10">
+      <nav aria-label="On this page" className={`mt-8 sm:mt-10 ${HERO_ENTER}`} style={heroStep(3)}>
         <ul className="flex flex-wrap gap-2">
           {ABOUT_SECTIONS.map((section, index) => (
             <li key={section.id}>

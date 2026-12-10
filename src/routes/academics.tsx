@@ -16,7 +16,7 @@ function RouteComponent() {
 
   return (
     <Page>
-      <PageHeader title="Academic & Research Projects">
+      <PageHeader title="Academic & Research Projects" kicker="Research & study" motif="raster">
         <p>My academic work focuses on computational psychology, data analysis, and applied research in cognitive science and systems analysis.</p>
         <p>Here are some of my notable research and academic projects.</p>
       </PageHeader>
