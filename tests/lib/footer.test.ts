@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, describe } from '@rstest/core';
-import { backToTop } from '../../src/lib/footer';
+import { MAX_RESTARTS, STALLED_FRAMES, backToTop } from '../../src/lib/footer';
 import { MAIN_CONTENT_ID } from '../../src/lib/main-content';
 
 const originalMatchMedia = window.matchMedia;
@@ -66,5 +66,77 @@ describe('backToTop', () => {
 
   test('does nothing harmful without a main element', () => {
     expect(() => backToTop()).not.toThrow();
+  });
+});
+
+describe('backToTop when the smooth scroll stalls', () => {
+  const originalRequest = window.requestAnimationFrame;
+  const originalScrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+  let frames: FrameRequestCallback[] = [];
+  let y = 0;
+
+  beforeEach(() => {
+    frames = [];
+    y = 2000;
+    setReducedMotion(false);
+    window.requestAnimationFrame = ((callback: FrameRequestCallback) => frames.push(callback)) as typeof window.requestAnimationFrame;
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+  });
+
+  afterEach(() => {
+    window.requestAnimationFrame = originalRequest;
+    if (originalScrollY) Object.defineProperty(window, 'scrollY', originalScrollY);
+    else delete (window as unknown as Record<string, unknown>).scrollY;
+  });
+
+  /** Runs `count` frames; `move` says where the page is after each. */
+  function run(count: number, move: (at: number) => number = (at) => at) {
+    for (let frame = 0; frame < count; frame++) {
+      const due = frames;
+      frames = [];
+      y = move(y);
+      due.forEach((callback) => callback(0));
+    }
+  }
+
+  test('a scroll that keeps moving is left alone, and nothing runs once it is at the top', () => {
+    backToTop();
+    run(100, (at) => Math.max(0, at - 50));
+    expect(scrolls).toHaveLength(1);
+    expect(frames).toHaveLength(0);
+  });
+
+  test('a scroll that stops short of the top is started again', () => {
+    backToTop();
+    run(STALLED_FRAMES - 1);
+    expect(scrolls).toHaveLength(1);
+    run(2);
+    expect(scrolls).toEqual([[{ top: 0, behavior: 'smooth' }], [{ top: 0, behavior: 'smooth' }]]);
+    run(100, (at) => Math.max(0, at - 50));
+    expect(scrolls).toHaveLength(2);
+    expect(frames).toHaveLength(0);
+  });
+
+  test('a page that never moves jumps to the top in the end', () => {
+    backToTop();
+    run((MAX_RESTARTS + 2) * (STALLED_FRAMES + 1));
+    expect(scrolls).toHaveLength(MAX_RESTARTS + 2);
+    expect(scrolls[scrolls.length - 1]).toEqual([0, 0]);
+    expect(frames).toHaveLength(0);
+  });
+
+  test('the visitor scrolling takes over: the scroll is not started again', () => {
+    backToTop();
+    run(3);
+    window.dispatchEvent(new Event('wheel'));
+    run(STALLED_FRAMES * 3);
+    expect(scrolls).toHaveLength(1);
+    expect(frames).toHaveLength(0);
+  });
+
+  test('under reduced motion nothing is watched', () => {
+    setReducedMotion(true);
+    backToTop();
+    expect(frames).toHaveLength(0);
   });
 });
