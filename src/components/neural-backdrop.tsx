@@ -29,10 +29,15 @@ const MAX_TAPS = 4;
 const MAX_WAITING_VOLLEYS = 5;
 const VOLLEY_GAP_MS = 260;
 
-const EDGE_ALPHA = 0.16;
-const NODE_ALPHA = 0.32;
-const NODE_RADIUS = 1.8;
 const TAU = Math.PI * 2;
+
+/** How strongly the field is drawn: faint behind text, bolder when it is the thing to look at. */
+type Weight = { edge: number; node: number; nodeRadius: number; glowRadius: number; spikeRadius: number; haloRadius: number };
+const FAINT: Weight = { edge: 0.16, node: 0.32, nodeRadius: 1.8, glowRadius: 9, spikeRadius: 1.6, haloRadius: 5 };
+const BOLD: Weight = { edge: 0.3, node: 0.55, nodeRadius: 2.6, glowRadius: 14, spikeRadius: 2.8, haloRadius: 9 };
+
+/** A press on one of these is a press on that control, not a tap on the network behind it. */
+const CONTROLS = 'button, a, input, select, textarea, summary, [role="button"]';
 
 /** `line` for connections and resting neurons, `spike` for spikes and firing neurons. */
 type Ink = { line: string; spike: string };
@@ -45,11 +50,11 @@ function readInk(canvas: HTMLCanvasElement): Ink {
   return { line, spike };
 }
 
-function draw(context: CanvasRenderingContext2D, field: Field, ink: Ink): void {
+function draw(context: CanvasRenderingContext2D, field: Field, ink: Ink, weight: Weight): void {
   const { neurons, synapses, spikes } = field;
   context.clearRect(0, 0, field.width + 1, field.height + 1);
 
-  context.globalAlpha = EDGE_ALPHA;
+  context.globalAlpha = weight.edge;
   context.strokeStyle = ink.line;
   context.lineWidth = 1;
   context.beginPath();
@@ -60,15 +65,15 @@ function draw(context: CanvasRenderingContext2D, field: Field, ink: Ink): void {
   context.stroke();
 
   // Resting neurons in one path; firing ones on top, brighter and larger.
-  context.globalAlpha = NODE_ALPHA;
+  context.globalAlpha = weight.node;
   context.fillStyle = ink.line;
   context.beginPath();
   for (const neuron of neurons) {
     if (neuron.glow > 0) continue;
     const x = neuron.x + neuron.dx;
     const y = neuron.y + neuron.dy;
-    context.moveTo(x + NODE_RADIUS, y);
-    context.arc(x, y, NODE_RADIUS, 0, TAU);
+    context.moveTo(x + weight.nodeRadius, y);
+    context.arc(x, y, weight.nodeRadius, 0, TAU);
   }
   context.fill();
 
@@ -79,11 +84,11 @@ function draw(context: CanvasRenderingContext2D, field: Field, ink: Ink): void {
     const y = neuron.y + neuron.dy;
     context.globalAlpha = 0.18 * neuron.glow;
     context.beginPath();
-    context.arc(x, y, NODE_RADIUS + 9 * neuron.glow, 0, TAU);
+    context.arc(x, y, weight.nodeRadius + weight.glowRadius * neuron.glow, 0, TAU);
     context.fill();
-    context.globalAlpha = NODE_ALPHA + (0.85 - NODE_ALPHA) * neuron.glow;
+    context.globalAlpha = weight.node + (0.9 - weight.node) * neuron.glow;
     context.beginPath();
-    context.arc(x, y, NODE_RADIUS + 1.2 * neuron.glow, 0, TAU);
+    context.arc(x, y, weight.nodeRadius + 1.2 * neuron.glow, 0, TAU);
     context.fill();
   }
 
@@ -91,11 +96,11 @@ function draw(context: CanvasRenderingContext2D, field: Field, ink: Ink): void {
     const { x, y } = spikePosition(field, spike);
     context.globalAlpha = 0.2;
     context.beginPath();
-    context.arc(x, y, 5, 0, TAU);
+    context.arc(x, y, weight.haloRadius, 0, TAU);
     context.fill();
     context.globalAlpha = 0.9;
     context.beginPath();
-    context.arc(x, y, 1.6, 0, TAU);
+    context.arc(x, y, weight.spikeRadius, 0, TAU);
     context.fill();
   }
   context.globalAlpha = 1;
@@ -104,6 +109,14 @@ function draw(context: CanvasRenderingContext2D, field: Field, ink: Ink): void {
 type NeuralBackdropProps = {
   /** Classes for the wrapper: position and size it; the canvas fills it. */
   className?: string;
+  /**
+   * The network as the thing to look at (the footer's focused view) rather
+   * than a backdrop: it makes no activity of its own, so only the visitor's
+   * spikes run through it (volleys from the footer's neuron, and taps
+   * anywhere but on a control); the pointer and scrolling do not excite it,
+   * there is no opening spike, and it is drawn bolder.
+   */
+  quiet?: boolean;
 };
 
 /**
@@ -119,9 +132,10 @@ type NeuralBackdropProps = {
  * allowed; under `prefers-reduced-motion: reduce` it draws one still frame.
  * `data-state` on the canvas says which: `running`, `paused`, `still`, or
  * `off` when the browser gives no 2D canvas. `data-volleys` counts the footer
- * volleys shown so far.
+ * volleys shown so far, and `data-active` says whether anything is firing or
+ * travelling.
  */
-export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
+export default function NeuralBackdrop({ className, quiet = false }: NeuralBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -145,7 +159,8 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     let onScreen = true;
     let hidden = document.hidden;
     let ink = readInk(canvas);
-    let field: Field = createField(0, 0, SEED);
+    const weight = quiet ? BOLD : FAINT;
+    let field: Field = createField(0, 0, SEED, quiet);
     let frame = 0;
     let last: number | null = null;
     let elapsed = 0;
@@ -163,8 +178,8 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     const running = () => !reduced && onScreen && !hidden && field.neurons.length > 0;
 
     const rebuild = (width: number, height: number) => {
-      field = createField(width, height, SEED);
-      if (reduced) stillFrame(field);
+      field = createField(width, height, SEED, quiet);
+      if (reduced && !quiet) stillFrame(field);
       elapsed = 0;
       opened = false;
       last = null;
@@ -192,14 +207,21 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
         shown += 1;
         canvas.dataset.volleys = String(shown);
       }
-      if (!opened && elapsed >= OPENING_SPIKE_MS) {
+      if (!quiet && !opened && elapsed >= OPENING_SPIKE_MS) {
         opened = true;
         const anchor = anchorOf(field);
         if (anchor >= 0) fire(field, anchor);
       }
-      step(field, dt, pointer ? local(pointer) : null);
-      draw(context, field, ink);
+      step(field, dt, pointer && !quiet ? local(pointer) : null);
+      draw(context, field, ink, weight);
+      setActive();
       if (running()) frame = window.requestAnimationFrame(tick);
+    };
+
+    const setActive = () => {
+      const active = field.spikes.length > 0 || field.neurons.some((neuron) => neuron.glow > 0);
+      const value = active ? 'true' : 'false';
+      if (canvas.dataset.active !== value) canvas.dataset.active = value;
     };
 
     const update = () => {
@@ -223,7 +245,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       canvas.height = Math.max(1, Math.round(height * ratio));
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       if (width !== field.width || height !== field.height) rebuild(width, height);
-      draw(context, field, ink);
+      draw(context, field, ink, weight);
       update();
     };
 
@@ -248,7 +270,8 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     };
     const onPointerDown = (event: PointerEvent) => {
       const point = { x: event.clientX, y: event.clientY };
-      if (running() && taps.length < MAX_TAPS) taps.push(point);
+      const onControl = quiet && event.target instanceof Element && event.target.closest(CONTROLS) !== null;
+      if (running() && !onControl && taps.length < MAX_TAPS) taps.push(point);
       // A finger on the screen acts as the pointer until it lifts.
       if (event.pointerType !== 'mouse') pointer = point;
     };
@@ -261,7 +284,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     };
     const onScroll = () => {
       const y = window.scrollY;
-      if (running()) pendingExcite += Math.abs(y - scrollY) * SCROLL_GAIN;
+      if (running() && !quiet) pendingExcite += Math.abs(y - scrollY) * SCROLL_GAIN;
       scrollY = y;
     };
     // A spike from the footer's neuron: shown now, or kept for when the field is next on screen.
@@ -280,7 +303,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       reduced = !canAnimate || event.matches;
       volleys = [];
       rebuild(field.width, field.height);
-      draw(context, field, ink);
+      draw(context, field, ink, weight);
       update();
     };
 
@@ -300,7 +323,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       typeof MutationObserver === 'function'
         ? new MutationObserver(() => {
             ink = readInk(canvas);
-            if (!running()) draw(context, field, ink);
+            if (!running()) draw(context, field, ink, weight);
           })
         : null;
     themeObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -339,7 +362,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       viewObserver?.disconnect();
       sizeObserver?.disconnect();
     };
-  }, []);
+  }, [quiet]);
 
   return (
     <div aria-hidden="true" className={clsx('pointer-events-none select-none print:hidden forced-colors:hidden', className)}>

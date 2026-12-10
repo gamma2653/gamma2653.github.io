@@ -259,6 +259,61 @@ describe('NeuralBackdrop', () => {
     expect(canvas).toHaveAttribute('data-volleys', '1');
   });
 
+  test('quiet: nothing fires until the footer neuron or a tap fires it', () => {
+    stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const { container } = render(
+      <>
+        <NeuralBackdrop quiet />
+        <button type="button">A control</button>
+      </>,
+    );
+    const canvas = canvasOf(container);
+    const runFor = (ms: number, from: number) => {
+      for (let now = from; now < from + ms; now += 16) act(() => frames.run(now));
+    };
+    const press = (target: Element, x: number, y: number) =>
+      act(() => {
+        target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y }));
+      });
+
+    // Long past the opening spike of the hero's backdrop, with the pointer over it and the page scrolled.
+    act(() => {
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: 300, clientY: 200 }));
+      window.dispatchEvent(new Event('scroll'));
+    });
+    runFor(8000, 0);
+    expect(canvas).toHaveAttribute('data-state', 'running');
+    expect(canvas).toHaveAttribute('data-active', 'false');
+
+    // A press on a control is that control's, not a tap on the network.
+    press(container.querySelector('button')!, 300, 200);
+    runFor(200, 8000);
+    expect(canvas).toHaveAttribute('data-active', 'false');
+
+    expect(sendSpike(0.5)).toBe(true);
+    runFor(200, 8200);
+    expect(canvas).toHaveAttribute('data-volleys', '1');
+    expect(canvas).toHaveAttribute('data-active', 'true');
+
+    // The wave runs out, and the network is quiet again.
+    runFor(40_000, 8400);
+    expect(canvas).toHaveAttribute('data-active', 'false');
+
+    press(document.body, 300, 200);
+    runFor(200, 48_400);
+    expect(canvas).toHaveAttribute('data-active', 'true');
+  });
+
+  test('quiet under reduced motion: drawn at rest, and it takes no spike', () => {
+    stubContext();
+    stubReducedMotion(true);
+    const { container } = render(<NeuralBackdrop quiet />);
+    expect(canvasOf(container)).toHaveAttribute('data-state', 'still');
+    expect(sendSpike(1)).toBe(false);
+  });
+
   test('a volley puts more on the canvas than the same frames without one', () => {
     const arcsAfter = (spike: boolean) => {
       const calls = stubContext();

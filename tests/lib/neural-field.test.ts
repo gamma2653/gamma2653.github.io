@@ -10,6 +10,8 @@ import {
   MAX_VOLLEY,
   NODE_SPACING,
   POINTER_PUSH,
+  QUIET_GAIN,
+  QUIET_SPIKE_SPEED,
   REFRACTORY_MS,
   SPIKE_SPEED,
   STILL_SPIKE_PROGRESS,
@@ -35,7 +37,7 @@ const quiet = () => 0.99;
 
 /** Two neurons 100 px apart on one connection of weight 0.4. */
 function twoNeurons(): Field {
-  const neuron = (x: number) => ({ x, y: 0, dx: 0, dy: 0, v: 0, refractory: 0, glow: 0 });
+  const neuron = (x: number) => ({ x, y: 0, dx: 0, dy: 0, v: 0, refractory: 0, glow: 0, wave: 0 });
   return {
     width: 100,
     height: 1,
@@ -44,6 +46,8 @@ function twoNeurons(): Field {
     links: [[0], [0]],
     spikes: [],
     random: quiet,
+    quiet: false,
+    waves: 0,
   };
 }
 
@@ -150,7 +154,7 @@ describe('step', () => {
     field.neurons[0].v = 0.8;
     fire(field, 0);
     expect(field.neurons[0]).toMatchObject({ v: 0, refractory: REFRACTORY_MS, glow: 1 });
-    expect(field.spikes).toEqual([{ synapse: 0, from: 0, travelled: 0 }]);
+    expect(field.spikes).toEqual([{ synapse: 0, from: 0, travelled: 0, wave: 0 }]);
   });
 
   test('a refractory neuron integrates nothing, and its glow fades over GLOW_MS', () => {
@@ -338,5 +342,86 @@ describe('volley', () => {
 
   test('is the same volley for the same seed', () => {
     expect(volley(createField(600, 400, 7), 3)).toEqual(volley(createField(600, 400, 7), 3));
+  });
+});
+
+describe('a quiet field', () => {
+  /** Steps the field, counting how often each neuron fires. */
+  function watch(field: Field, ms: number): number[] {
+    const fired = field.neurons.map(() => 0);
+    let glow = field.neurons.map((neuron) => neuron.glow);
+    for (let elapsed = 0; elapsed < ms; elapsed += 16) {
+      step(field, 16);
+      field.neurons.forEach((neuron, index) => {
+        if (neuron.glow > glow[index]) fired[index] += 1;
+      });
+      glow = field.neurons.map((neuron) => neuron.glow);
+    }
+    return fired;
+  }
+  const total = (counts: number[]) => counts.reduce((sum, count) => sum + count, 0);
+
+  test('makes no activity of its own, where the same field left to itself does', () => {
+    const still = createField(900, 600, 7, true);
+    expect(total(watch(still, 30_000))).toBe(0);
+    expect(still.spikes).toHaveLength(0);
+
+    const lively = createField(900, 600, 7);
+    expect(total(watch(lively, 30_000))).toBeGreaterThan(0);
+  });
+
+  test('carries a volley through the field as one wave that ends', () => {
+    const field = createField(900, 600, 7, true);
+    watch(field, 3000);
+    const entered = volley(field, 2);
+    expect(entered).toHaveLength(2);
+    expect(field.waves).toBe(1);
+    const fired = watch(field, 30_000);
+    // It reaches well beyond the neurons the volley fired, and no neuron fires twice in one wave.
+    expect(fired.filter((count) => count > 0).length).toBeGreaterThan(field.neurons.length / 3);
+    expect(Math.max(...fired)).toBe(1);
+    // Then it is over: nothing travelling, nothing glowing, and it stays that way.
+    expect(field.spikes).toHaveLength(0);
+    expect(total(watch(field, 5000))).toBe(0);
+  });
+
+  test('a later wave passes through neurons an earlier one fired', () => {
+    const field = createField(900, 600, 7, true);
+    watch(field, 3000);
+    volley(field, 1);
+    const first = total(watch(field, 30_000));
+    volley(field, 1);
+    expect(field.waves).toBe(2);
+    expect(total(watch(field, 30_000))).toBeGreaterThan(0);
+    expect(first).toBeGreaterThan(0);
+  });
+
+  test('a tap starts a wave too', () => {
+    const field = createField(900, 600, 7, true);
+    watch(field, 3000);
+    const { x, y } = field.neurons[0];
+    expect(stimulate(field, { x, y })).toBe(0);
+    expect(field.neurons[0].wave).toBe(1);
+    expect(total(watch(field, 30_000))).toBeGreaterThan(0);
+  });
+
+  test('a spike travels faster and delivers more than in a field with its own activity', () => {
+    const field = { ...twoNeurons(), quiet: true };
+    field.neurons[1].v = 0.5;
+    fire(field, 0, 1);
+    step(field, 50);
+    expect(field.spikes[0].travelled).toBeCloseTo(QUIET_SPIKE_SPEED * 50);
+    expect(QUIET_SPIKE_SPEED).toBeGreaterThan(SPIKE_SPEED);
+    // 0.5 + 0.4 * QUIET_GAIN reaches threshold, so the neuron at the far end fires in wave 1.
+    expect(0.5 + 0.4 * QUIET_GAIN).toBeGreaterThanOrEqual(1);
+    run(field, 400);
+    expect(field.neurons[1].wave).toBe(1);
+  });
+
+  test('outside a quiet field nothing is numbered', () => {
+    const field = createField(900, 600, 7);
+    volley(field, 2);
+    expect(field.waves).toBe(0);
+    expect(field.spikes.every((spike) => spike.wave === 0)).toBe(true);
   });
 });
