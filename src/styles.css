@@ -353,7 +353,8 @@ html[data-theme-switch] .nav-active-bar {
  * a soft teal light follows the pointer, or sits on whatever has keyboard focus
  * inside the card, and the card dips slightly toward it. Card only writes
  * --card-spot-x/y and --card-tilt-x/y; this block decides when they show.
- * None of it exists under reduced motion, in print or in forced-colors mode.
+ * The light never shows under reduced motion, in print or in forced-colors
+ * mode; the card tilts only when motion is allowed, and prints flat.
  * The tilt uses `transform`, which Tailwind's lift (`translate`) and image
  * zoom (`scale`) leave alone.
  * ------------------------------------------------------------------------- */

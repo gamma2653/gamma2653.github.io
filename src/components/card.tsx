@@ -8,9 +8,10 @@ type CardProps = {
   reveal?: boolean;
   /**
    * A soft teal light that follows the pointer, or sits on whatever has
-   * keyboard focus inside, and a slight tilt toward it. When it shows is
-   * decided in `src/styles.css` (`.card-spotlight`): never under reduced
-   * motion, in print or in forced-colors mode.
+   * keyboard focus inside, and a slight tilt toward it. When they show is
+   * decided in `src/styles.css` (`.card-spotlight`): the light never under
+   * reduced motion, in print or in forced-colors mode; the tilt only when
+   * motion is allowed, and never in print.
    */
   spotlight?: boolean;
   className?: string;
