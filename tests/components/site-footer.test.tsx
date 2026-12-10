@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, describe } from '@rstest/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import SiteFooter from '../../src/components/site-footer';
 import { MAIN_CONTENT_ID } from '../../src/lib/main-content';
+import { OPEN_SHORTCUTS_EVENT } from '../../src/lib/shortcuts';
 
 const originalScrollTo = window.scrollTo;
 let scrolled = 0;
@@ -65,6 +66,20 @@ describe('SiteFooter', () => {
       const animations = (element.getAttribute('class') ?? '').split(' ').filter((name) => name.includes('animate-'));
       for (const name of animations) expect(name.startsWith('motion-safe:')).toBe(true);
     }
+  });
+
+  test('a hint opens the keyboard shortcuts', () => {
+    let opened = 0;
+    const onOpen = () => {
+      opened += 1;
+    };
+    window.addEventListener(OPEN_SHORTCUTS_EVENT, onOpen);
+    const { footer } = renderFooter();
+    const hint = footer.getByRole('button', { name: 'Press ? for keyboard shortcuts' });
+    expect(hint).toHaveAttribute('aria-haspopup', 'dialog');
+    fireEvent.click(hint);
+    window.removeEventListener(OPEN_SHORTCUTS_EVENT, onOpen);
+    expect(opened).toBe(1);
   });
 
   test('Back to top scrolls up and moves focus to the main content', () => {

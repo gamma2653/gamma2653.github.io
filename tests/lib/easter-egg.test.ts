@@ -1,8 +1,13 @@
 import { describe, expect, rstest, test } from '@rstest/core';
 import {
+  KONAMI_CODE,
+  SECRETS,
   SECRET_SEQUENCE,
+  createKeySequenceMatcher,
+  createSecretWatcher,
   createSequenceMatcher,
   greetConsole,
+  isInDialog,
   isTypingTarget,
 } from '../../src/lib/easter-egg';
 
@@ -40,6 +45,51 @@ describe('createSequenceMatcher', () => {
   });
 });
 
+describe('createKeySequenceMatcher', () => {
+  test('matches the Konami code on its last key only', () => {
+    const results = feed(createKeySequenceMatcher(KONAMI_CODE), [...KONAMI_CODE]);
+    expect(results.at(-1)).toBe(true);
+    expect(results.slice(0, -1).some(Boolean)).toBe(false);
+  });
+
+  test('ignores modifier keys and letter case', () => {
+    const keys = [...KONAMI_CODE.slice(0, 8), 'Shift', 'B', 'Shift', 'A'];
+    expect(feed(createKeySequenceMatcher(KONAMI_CODE), keys).at(-1)).toBe(true);
+  });
+
+  test('any other key breaks it, and it can start again at once', () => {
+    const matches = createKeySequenceMatcher(KONAMI_CODE);
+    expect(feed(matches, [...KONAMI_CODE.slice(0, 5), 'Enter', ...KONAMI_CODE.slice(5)]).some(Boolean)).toBe(false);
+    expect(feed(matches, ['ArrowUp', ...KONAMI_CODE]).at(-1)).toBe(true);
+  });
+
+  test('starts over after a match', () => {
+    const matches = createKeySequenceMatcher(KONAMI_CODE);
+    feed(matches, [...KONAMI_CODE]);
+    expect(matches('a')).toBe(false);
+    expect(feed(matches, [...KONAMI_CODE]).at(-1)).toBe(true);
+  });
+});
+
+describe('createSecretWatcher', () => {
+  test('names the secret the keys just completed', () => {
+    const watch = createSecretWatcher();
+    expect([...'spike'].map((key) => watch(key)).at(-1)).toBe('spike');
+    expect(KONAMI_CODE.map((key) => watch(key)).at(-1)).toBe('cascade');
+    expect([...'d20'].map((key) => watch(key)).at(-1)).toBe('d20');
+  });
+
+  test('answers null for ordinary typing', () => {
+    const watch = createSecretWatcher();
+    expect([...'hello there'].map((key) => watch(key)).every((secret) => secret === null)).toBe(true);
+  });
+
+  test('every secret has an id of its own', () => {
+    const ids = SECRETS.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
 describe('isTypingTarget', () => {
   test('is true in fields and editable content', () => {
     const input = document.createElement('input');
@@ -59,6 +109,30 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(document.createElement('button'))).toBe(false);
     expect(isTypingTarget(window)).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe('isInDialog', () => {
+  test('is true inside a dialog of any kind', () => {
+    for (const make of [
+      () => Object.assign(document.createElement('div'), { role: 'dialog' }),
+      () => Object.assign(document.createElement('div'), { role: 'alertdialog' }),
+      () => document.createElement('dialog'),
+    ]) {
+      const dialog = make();
+      if (dialog.tagName === 'DIV') dialog.setAttribute('role', (dialog as HTMLElement & { role: string }).role);
+      const button = document.createElement('button');
+      dialog.appendChild(button);
+      expect(isInDialog(button)).toBe(true);
+      expect(isInDialog(dialog)).toBe(true);
+    }
+  });
+
+  test('is false on the page itself and on non-elements', () => {
+    expect(isInDialog(document.body)).toBe(false);
+    expect(isInDialog(document.createElement('button'))).toBe(false);
+    expect(isInDialog(window)).toBe(false);
+    expect(isInDialog(null)).toBe(false);
   });
 });
 

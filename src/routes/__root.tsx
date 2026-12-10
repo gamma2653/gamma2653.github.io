@@ -6,6 +6,8 @@ import SkipLink from '../components/skip-link';
 import NewTabHint from '../components/new-tab-hint';
 import NotFound from '../components/not-found';
 import SpikeEgg from '../components/spike-egg';
+import KeyboardShortcuts from '../components/keyboard-shortcuts';
+import CursorSparks from '../components/cursor-sparks';
 import { SITE } from '../lib/site';
 
 // Dev-only: the dynamic import sits behind a build-time constant, so the
@@ -37,6 +39,8 @@ function RootComponent() {
       <Outlet />
       <NewTabHint />
       <SpikeEgg />
+      <KeyboardShortcuts />
+      <CursorSparks />
       {RouterDevtools && (
         <Suspense fallback={null}>
           <RouterDevtools position="bottom-right" />

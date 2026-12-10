@@ -1,5 +1,5 @@
-// The site's small secret: a styled console greeting, and a key sequence that
-// fires a spike (src/components/spike-egg.tsx). Nothing here touches the network.
+// The site's small secrets: a styled console greeting, and key sequences that
+// fire the easter eggs (src/components/spike-egg.tsx). Nothing here touches the network.
 
 /** Typed anywhere outside a field, this fires the easter egg. */
 export const SECRET_SEQUENCE = 'spike';
@@ -24,6 +24,71 @@ export function createSequenceMatcher(sequence: string): (key: string) => boolea
   };
 }
 
+/** The Konami code, as `KeyboardEvent.key` values. It sets off a cascade. */
+export const KONAMI_CODE = [
+  'ArrowUp',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowLeft',
+  'ArrowRight',
+  'b',
+  'a',
+] as const;
+
+/** Typed anywhere outside a field, this rolls a d20. */
+export const D20_SEQUENCE = 'd20';
+
+/** How long the Konami cascade stays on the page; matches `--animate-cascade` in src/styles.css. */
+export const CASCADE_MS = 1400;
+
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
+
+const normalizeKey = (key: string) => (key.length === 1 ? key.toLowerCase() : key);
+
+/**
+ * Like `createSequenceMatcher`, but for sequences with named keys (arrows):
+ * every key counts except the modifiers (Shift, Control...), letters in any
+ * case. Answers true when the keys just pressed are `keys`, then starts over.
+ */
+export function createKeySequenceMatcher(keys: readonly string[]): (key: string) => boolean {
+  const target = keys.map(normalizeKey);
+  let recent: string[] = [];
+  return (key) => {
+    if (MODIFIER_KEYS.has(key)) return false;
+    recent = [...recent, normalizeKey(key)].slice(-target.length);
+    if (recent.length !== target.length || recent.some((pressed, index) => pressed !== target[index])) return false;
+    recent = [];
+    return true;
+  };
+}
+
+export type SecretId = 'spike' | 'cascade' | 'd20';
+
+/** Every secret, with a fresh matcher for its keys. */
+export const SECRETS: readonly { id: SecretId; createMatcher: () => (key: string) => boolean }[] = [
+  { id: 'spike', createMatcher: () => createSequenceMatcher(SECRET_SEQUENCE) },
+  { id: 'cascade', createMatcher: () => createKeySequenceMatcher(KONAMI_CODE) },
+  { id: 'd20', createMatcher: () => createSequenceMatcher(D20_SEQUENCE) },
+];
+
+/**
+ * Returns a function to feed keys one at a time; it names the secret the keys
+ * just completed, or answers null. Every secret sees every key.
+ */
+export function createSecretWatcher(): (key: string) => SecretId | null {
+  const watchers = SECRETS.map(({ id, createMatcher }) => ({ id, matches: createMatcher() }));
+  return (key) => {
+    let found: SecretId | null = null;
+    for (const { id, matches } of watchers) {
+      if (matches(key) && found === null) found = id;
+    }
+    return found;
+  };
+}
+
 /** True when a key event comes from somewhere the visitor is typing text. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -31,6 +96,11 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return (
     target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') !== null
   );
+}
+
+/** True when a key event comes from inside a dialog, which has keys of its own (and makes the rest of the page inert). */
+export function isInDialog(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"], dialog') !== null;
 }
 
 /** One styled greeting for visitors who open the developer tools. */
