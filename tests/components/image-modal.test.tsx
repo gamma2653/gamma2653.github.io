@@ -102,6 +102,21 @@ describe('ImageModal', () => {
     expect(calls).toEqual(['next', 'previous']);
   });
 
+  test('arrow keys work with focus on the dialog itself, where Headless UI puts it on open', () => {
+    const calls: string[] = [];
+    render(
+      <ImageModal
+        {...defaultProps}
+        onPrevious={() => calls.push('previous')}
+        onNext={() => calls.push('next')}
+      />,
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+    expect(calls).toEqual(['next', 'previous']);
+  });
+
   test('arrow keys do nothing without a handler for that side', () => {
     const calls: string[] = [];
     render(<ImageModal {...defaultProps} onNext={() => calls.push('next')} />);

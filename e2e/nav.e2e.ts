@@ -59,9 +59,16 @@ test.describe('navigation', () => {
     await page.goto(url('/software'));
     const progress = page.getByTestId('scroll-progress');
     await expect(progress).toHaveAttribute('data-progress', '0.00');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // Screenshots without a reserved height can still grow the page after the
+    // first jump (one long column on a phone), leaving the reader short of the
+    // bottom; jump again on each try until the bottom holds.
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        return progress.getAttribute('data-progress');
+      })
+      .toBe('1.00');
     await expect(progress).toHaveAttribute('data-state', 'tracking');
-    await expect(progress).toHaveAttribute('data-progress', '1.00');
   });
 
   test('only the current page\'s active bar carries the view-transition name', async ({ page, isMobile }) => {

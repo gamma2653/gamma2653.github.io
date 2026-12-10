@@ -31,15 +31,24 @@ export default function ImageModal({ isOpen, onClose, imageSrc, imageAlt, onPrev
   return (
     // Headless UI puts role="dialog" on this root, so it needs a box of its own
     // (fixed children add none); it is named after the image it shows.
-    <Dialog open={isOpen} onClose={onClose} aria-label={imageAlt || undefined} className="fixed inset-0 z-50">
+    // The arrow keys are handled here, on the root: Headless UI focuses the
+    // dialog element itself when it opens, so a handler on anything inside it
+    // would never see a key pressed before Tab.
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      aria-label={imageAlt || undefined}
+      className="fixed inset-0 z-50"
+      onKeyDown={handleKeyDown}
+    >
       <DialogBackdrop className="fixed inset-0 bg-black/75 transition-opacity" />
 
-      <div className="fixed inset-0 z-10 overflow-y-auto" onKeyDown={handleKeyDown}>
+      <div className="fixed inset-0 z-10 overflow-y-auto">
         <div className="flex min-h-full items-center justify-center p-4">
           <DialogPanel className="relative max-w-7xl w-full">
             {/* On the image's corner, not above it: above the panel it left the
                 screen on short viewports such as a phone held sideways. First
-                in the panel, so it takes focus when the dialog opens. */}
+                in the panel, so it is the first Tab stop. */}
             <button
               type="button"
               onClick={onClose}
