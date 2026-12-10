@@ -5,8 +5,11 @@
  * ------------------------------------------------------------------------- */
 
 @theme {
-  /* A gear or a servo horn turns once, from the angle in --hero-turn to rest. */
-  --animate-hero-turn: hero-turn 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* A gear or a servo horn turns once, from the angle in --hero-turn to rest.
+     `backwards`, not `both`: it holds the start angle during the delay, then
+     lets go, so a resting part has no transform at all (a forwards fill would
+     leave an identity matrix applied for good). */
+  --animate-hero-turn: hero-turn 1.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 
   @keyframes hero-turn {
     from {
