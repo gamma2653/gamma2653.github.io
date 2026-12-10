@@ -108,7 +108,8 @@ function RouteComponent() {
             key={channel.name}
             as="li"
             interactive
-            className={clsx('group relative', channel.primary && 'border-accent-500 dark:border-accent-400')}
+            // `!`: Card's own border-gray-* would otherwise win (same property, later in the CSS).
+            className={clsx('group relative', channel.primary && 'border-accent-500! dark:border-accent-400!')}
           >
             <div className="flex items-center justify-between gap-3">
               <p className="font-display text-xs font-semibold uppercase tracking-widest text-accent-700 dark:text-accent-300">
@@ -118,7 +119,11 @@ function RouteComponent() {
                 {channel.kicker}
               </p>
               <span aria-hidden="true" data-part="node" className="relative flex size-3">
-                <span className="absolute inset-0 rounded-full bg-accent-400 opacity-0 motion-safe:group-hover:animate-ping motion-safe:group-hover:opacity-75 motion-safe:group-focus-within:animate-ping motion-safe:group-focus-within:opacity-75" />
+                {/* animate-ping repeats forever; one ping per hover or focus, then it rests under the core. */}
+                <span
+                  data-part="halo"
+                  style={{ animationIterationCount: 1 }}
+                  className="absolute inset-0 rounded-full bg-accent-400 opacity-0 motion-safe:group-hover:animate-ping motion-safe:group-hover:opacity-75 motion-safe:group-focus-within:animate-ping motion-safe:group-focus-within:opacity-75" />
                 <span className="relative size-3 rounded-full border-2 border-accent-600 dark:border-accent-400 bg-white dark:bg-gray-800 group-hover:bg-accent-600 group-focus-within:bg-accent-600 dark:group-hover:bg-accent-400 dark:group-focus-within:bg-accent-400" />
               </span>
             </div>
