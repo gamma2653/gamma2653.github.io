@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, rstest, test } from '@rstest/core';
-import { prefersReducedMotion, revealRadius, viewTransitionStarter } from '../../src/lib/motion';
+import {
+  CARD_IMAGE_ZOOM,
+  prefersReducedMotion,
+  revealRadius,
+  scrollProgress,
+  viewTransitionStarter,
+} from '../../src/lib/motion';
 
 const originalMatchMedia = window.matchMedia;
 
@@ -61,5 +67,32 @@ describe('revealRadius', () => {
     expect(revealRadius(300, 400, 300, 400)).toBe(500);
     expect(revealRadius(150, 200, 300, 400)).toBe(250);
     expect(revealRadius(280, 20, 300, 400)).toBeCloseTo(Math.hypot(280, 380));
+  });
+});
+
+describe('scrollProgress', () => {
+  test('is null on a page too short to scroll', () => {
+    expect(scrollProgress(0, 700, 768)).toBeNull();
+    expect(scrollProgress(0, 768, 768)).toBeNull();
+    expect(scrollProgress(0, 768.5, 768)).toBeNull();
+  });
+
+  test('runs from 0 at the top to 1 at the bottom', () => {
+    expect(scrollProgress(0, 1768, 768)).toBe(0);
+    expect(scrollProgress(250, 1768, 768)).toBe(0.25);
+    expect(scrollProgress(1000, 1768, 768)).toBe(1);
+  });
+
+  test('stays in range through overscroll', () => {
+    expect(scrollProgress(-40, 1768, 768)).toBe(0);
+    expect(scrollProgress(1100, 1768, 768)).toBe(1);
+  });
+});
+
+describe('CARD_IMAGE_ZOOM', () => {
+  test('only zooms on hover of the card, under motion-safe', () => {
+    const classes = CARD_IMAGE_ZOOM.split(' ');
+    expect(classes).toContain('motion-safe:group-hover:scale-105');
+    expect(classes.every((name) => name.startsWith('motion-safe:'))).toBe(true);
   });
 });

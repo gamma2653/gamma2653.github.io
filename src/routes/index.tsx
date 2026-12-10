@@ -4,6 +4,7 @@ import Page from '../components/page';
 import NeuralBackdrop from '../components/neural-backdrop';
 import CaseStudyCard from '../components/case-study';
 import CategoryCard from '../components/category-card';
+import SectionDivider from '../components/section-divider';
 import { caseStudies } from '../data/case-studies';
 import { LINKS } from '../data/links';
 import type { ProjectCategory } from '../data/projects';
@@ -104,7 +105,9 @@ const App = () => {
         />
       </section>
 
-      <section aria-labelledby="featured-title" className="mt-12 sm:mt-16">
+      <SectionDivider />
+
+      <section aria-labelledby="featured-title">
         <h2 id="featured-title" className={sectionHeading}>Featured projects</h2>
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {caseStudies.map((study) => (
@@ -115,7 +118,9 @@ const App = () => {
         </ul>
       </section>
 
-      <section aria-labelledby="areas-title" className="mt-12 sm:mt-16">
+      <SectionDivider />
+
+      <section aria-labelledby="areas-title">
         <h2 id="areas-title" className={sectionHeading}>Browse by area</h2>
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {CATEGORY_ENTRIES.map(({ category, image }) => (

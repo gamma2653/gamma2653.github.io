@@ -139,4 +139,12 @@ describe('Software Route (/software)', () => {
       expect(screenshot).toHaveAttribute('loading', 'lazy');
     }
   });
+
+  test('separates More projects and Earlier work with the shared divider', async () => {
+    await renderMain('/software');
+    const dividers = screen.getByRole('main').querySelectorAll('[data-part="section-divider"]');
+    expect(dividers).toHaveLength(2);
+    const earlier = screen.getByRole('region', { name: 'Earlier work' });
+    expect(earlier.firstElementChild).toBe(dividers[1]);
+  });
 });

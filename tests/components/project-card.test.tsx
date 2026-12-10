@@ -100,6 +100,15 @@ describe('ProjectCard', () => {
     expect(screen.getByTestId('project-thumbnail-placeholder').closest('.group')).not.toBeNull();
   });
 
+  test('the thumbnail zooms inside its frame while the card is hovered, motion-safe', () => {
+    render(<ProjectCard project={base} />);
+    const thumbnail = screen.getByAltText('Sample Project screenshot 1');
+    expect(thumbnail).toHaveClass('motion-safe:group-hover:scale-105');
+    expect(thumbnail).not.toHaveClass('group-hover:scale-105');
+    expect(thumbnail.parentElement).toHaveClass('overflow-hidden');
+    expect(thumbnail.closest('.group')).not.toBeNull();
+  });
+
   test('draws the same art for the same project and different art for another', () => {
     const project = { ...base, images: undefined };
     const art = (rendered: ReturnType<typeof render>) =>

@@ -45,4 +45,13 @@ describe('CategoryCard', () => {
     expect(img).toHaveAttribute('src', '/software.webp');
     expect(img).toHaveAttribute('loading', 'lazy');
   });
+
+  test('the image zooms inside its frame while the card is hovered, motion-safe', async () => {
+    renderWithRouter(<CategoryCard category="software" image="/software.webp" />);
+    const link = await screen.findByRole('link', { name: /Software/ });
+    const img = link.querySelector('img') as HTMLImageElement;
+    expect(img).toHaveClass('motion-safe:group-hover:scale-105');
+    expect(img).not.toHaveClass('group-hover:scale-105');
+    expect(img.parentElement).toHaveClass('overflow-hidden', 'rounded-lg');
+  });
 });

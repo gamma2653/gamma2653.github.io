@@ -46,6 +46,16 @@ describe('Academics Route (/academics)', () => {
     expect(main.getAllByRole('article')).toHaveLength(CATEGORY_PROJECTS.length);
   });
 
+  test('lays the projects out on one timeline, in category order', async () => {
+    const main = await renderMain('/academics');
+    const entries = main.getAllByRole('article').map((article) => article.closest('li[data-reached]') as HTMLElement);
+    expect(new Set(entries.map((entry) => entry.parentElement)).size).toBe(1);
+    expect(entries[0].parentElement?.tagName).toBe('OL');
+    expect(
+      entries.map((entry) => within(entry).getByRole('heading', { level: 3 }).textContent),
+    ).toEqual(CATEGORY_PROJECTS.map((project) => project.title));
+  });
+
   test('links the B.A.B.Y. Lab card to the lab website', async () => {
     const main = await renderMain('/academics');
     expect(main.getByRole('link', { name: 'Lab website' })).toHaveAttribute(

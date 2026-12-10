@@ -204,6 +204,24 @@ html[data-theme-switch] .vt-nav {
   animation: none;
 }
 
+/* The nav's active-page bar (nav.tsx). Only the current link's bar is shown,
+   and it is its own view-transition group, so on a route change it glides and
+   stretches from the old link to the new one while the nav stays still. A
+   view-transition name must be unique, so hidden bars carry none; a theme
+   switch folds the bar into the circular reveal with everything else. */
+.nav-active-bar {
+  display: none;
+}
+
+[data-status='active'] > .nav-active-bar {
+  display: block;
+  view-transition-name: nav-active;
+}
+
+html[data-theme-switch] .nav-active-bar {
+  view-transition-name: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   mix-blend-mode: normal;
@@ -218,6 +236,12 @@ html[data-theme-switch] .vt-nav {
 
   ::view-transition-new(root) {
     animation: none;
+  }
+
+  /* The active bar glides to the new link while the page changes under it. */
+  ::view-transition-group(nav-active) {
+    animation-duration: 350ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* Theme switch: theme-toggle.tsx clips the new snapshot to a growing circle. */
