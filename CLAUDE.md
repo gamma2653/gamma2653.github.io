@@ -48,13 +48,16 @@ Key routes:
 - `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons) over a `NeuralBackdrop` with a staggered entrance, featured case studies, and category entry points
 - `/about` - About page: narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
 - `/software`, `/robotics`, `/academics` - Project category pages
-- `/contact` - Contact page
+- `/contact` - Contact page: a header with a decorative synapse ("you" to "me"; transmitter crosses the cleft three times, motion-safe), numbered channel cards (contact form, LinkedIn, GitHub) whose node fills and pings on hover or focus, and a closing line to the projects
+- Any other path - the not-found page (`src/components/not-found.tsx`, the root route's `notFoundComponent`, so it renders inside the normal layout): "Signal lost", the missing path, a "Did you mean ...?" link from `closestPage()` in `src/lib/not-found.ts` (aliases such as `resume`, prefixes, then a few typos by edit distance; tested in `tests/lib/not-found.test.ts`), links to every page, and a severed-axon drawing. It is not a file route, so it is not in `e2e/pages.ts` or `lighthouserc.json`; `e2e/not-found.e2e.ts` covers it, including axe
 - SpikeServe (an interactive page where a visitor builds a spiking neural network and sees what it does) is **taken down for now**: it has no route and no link. Its components, client and tests are kept. See *SpikeServe page* below for how to bring it back
 
 ### Component Structure
 
 **Layout Components** (in `src/components/`):
-- `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and an in-flow footer with the computed year
+- `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and the in-flow `SiteFooter`
+- `site-footer.tsx` - `SiteFooter`: copyright with the computed year, a "Fire a neuron" button (each press sends a spike down a tiny `aria-hidden` axon under `motion-safe:` and lights its terminal; a `role=status` line counts spikes with `spikeNote()`) and "Back to top" (`backToTop()` scrolls up, smoothly unless reduced motion, and focuses `<main>` without touching the hash route). Helpers in `src/lib/footer.ts`. It has no internal `Link`, because `Page` is tested without a router
+- `not-found.tsx` - `NotFound`, the page for unknown routes (see *Key routes*)
 - `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `new-tab-hint.tsx` - `NewTabHint`, a hidden "Opens in a new tab" text rendered once in `__root.tsx`; links spread `externalLink` from `src/lib/external-link.ts` (target, rel and `aria-describedby` pointing at it), so screen readers announce it without changing link names. Use `externalLink` for every external link
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
@@ -112,6 +115,10 @@ Key routes:
 - `animate-page-in` - short fade/slide used by `Page` as the route transition
 - `animate-hero-in` - fade/rise/unblur for the home hero's entrance; each part gets a later `animation-delay` (the hero is on screen at load, so it uses this rather than `Reveal`)
 - `animate-backdrop-in` - slow fade-in of the hero's `NeuralBackdrop`
+- `animate-spike-travel`, `animate-terminal-flash` - the footer neuron's spike and terminal (one run per press)
+- `animate-transmit` - the contact synapse's transmitter (three runs, then rests)
+- `animate-axon-pulse`, `animate-spark` - the not-found neuron's pulse and spark (three runs, then rests)
+- Decorative animations run a fixed number of times and rest in a meaningful still state; nothing loops on its own
 
 **Base styles**: `body` carries the page background and text colour, `#root` is a full-height flex column (which keeps the footer at the bottom on short pages), and links are accent coloured with no visited colour and an accent `:focus-visible` outline.
 
@@ -160,6 +167,7 @@ Key routes:
 - End-to-end tests live in `e2e/` as `*.e2e.ts` (Playwright, not picked up by Rstest) and run against `rsbuild preview` in Chromium, Firefox, WebKit and a mobile viewport: every route (deep link, refresh, images, overflow, link targets), navigation, theme toggle, print, and axe WCAG 2.1 A/AA checks in light and dark
 - `e2e/home.e2e.ts` covers the home hero: the backdrop is decorative and click-through, still under reduced motion (and redrawn on a theme switch), running with motion, paused on a hidden tab or off-screen, hidden in forced-colors mode (Chromium); `a11y.e2e.ts` also runs axe on `/` with motion once the entrance has finished
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
+- `e2e/not-found.e2e.ts` covers the not-found page (layout, suggestion, overflow, axe in light and dark); `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
 
 ## Continuous Integration
 
