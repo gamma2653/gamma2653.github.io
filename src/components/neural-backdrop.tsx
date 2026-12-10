@@ -9,9 +9,12 @@ import {
   stillFrame,
   step,
   stimulate,
+  volley,
+  volleySize,
   type Field,
   type Point,
 } from '../lib/neural-field';
+import { FOOTER_SPIKE_EVENT, type FooterSpikeDetail } from '../lib/footer-neuron';
 
 /** The same layout on every visit, so the reduced-motion frame never changes. */
 const SEED = 2653;
@@ -22,6 +25,9 @@ const OPENING_SPIKE_MS = 900;
 /** Potential added to every neuron per pixel scrolled. */
 const SCROLL_GAIN = 0.0001;
 const MAX_TAPS = 4;
+/** Volleys from the footer's neuron kept while the backdrop is off screen, and the gap between them once it is back. */
+const MAX_WAITING_VOLLEYS = 5;
+const VOLLEY_GAP_MS = 260;
 
 const EDGE_ALPHA = 0.16;
 const NODE_ALPHA = 0.32;
@@ -106,10 +112,14 @@ type NeuralBackdropProps = {
  * technology and from the pointer, so it never takes a click or a focus,
  * and not shown when printing or in forced-colors (high contrast) mode.
  *
+ * A spike from the footer's neuron arrives as a volley from the bottom edge
+ * (kept until the field is next on screen when it is not).
+ *
  * It animates only while it is on screen, the tab is visible and motion is
  * allowed; under `prefers-reduced-motion: reduce` it draws one still frame.
  * `data-state` on the canvas says which: `running`, `paused`, `still`, or
- * `off` when the browser gives no 2D canvas.
+ * `off` when the browser gives no 2D canvas. `data-volleys` counts the footer
+ * volleys shown so far.
  */
 export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -144,6 +154,10 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     let pointer: Point | null = null;
     let taps: Point[] = [];
     let pendingExcite = 0;
+    // Sizes of the volleys the footer's neuron has sent and the field has not shown yet.
+    let volleys: number[] = [];
+    let sinceVolley = VOLLEY_GAP_MS;
+    let shown = 0;
     let scrollY = window.scrollY;
 
     const running = () => !reduced && onScreen && !hidden && field.neurons.length > 0;
@@ -170,6 +184,13 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       if (pendingExcite > 0) {
         excite(field, pendingExcite);
         pendingExcite = 0;
+      }
+      sinceVolley += dt;
+      if (volleys.length > 0 && sinceVolley >= VOLLEY_GAP_MS) {
+        volley(field, volleys.shift()!);
+        sinceVolley = 0;
+        shown += 1;
+        canvas.dataset.volleys = String(shown);
       }
       if (!opened && elapsed >= OPENING_SPIKE_MS) {
         opened = true;
@@ -243,12 +264,21 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       if (running()) pendingExcite += Math.abs(y - scrollY) * SCROLL_GAIN;
       scrollY = y;
     };
+    // A spike from the footer's neuron: shown now, or kept for when the field is next on screen.
+    const onFooterSpike = (event: Event) => {
+      if (reduced || field.neurons.length === 0) return;
+      const strength = (event as CustomEvent<FooterSpikeDetail | undefined>).detail?.strength ?? 0;
+      if (volleys.length >= MAX_WAITING_VOLLEYS) volleys.shift();
+      volleys.push(volleySize(strength));
+      event.preventDefault();
+    };
     const onVisibility = () => {
       hidden = document.hidden;
       update();
     };
     const onReducedMotion = (event: MediaQueryListEvent) => {
       reduced = !canAnimate || event.matches;
+      volleys = [];
       rebuild(field.width, field.height);
       draw(context, field, ink);
       update();
@@ -261,6 +291,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
     window.addEventListener('pointercancel', onPointerEnd, passive);
     window.addEventListener('pointerout', onPointerOut, passive);
     window.addEventListener('scroll', onScroll, passive);
+    window.addEventListener(FOOTER_SPIKE_EVENT, onFooterSpike);
     document.addEventListener('visibilitychange', onVisibility);
     reducedQuery?.addEventListener?.('change', onReducedMotion);
 
@@ -300,6 +331,7 @@ export default function NeuralBackdrop({ className }: NeuralBackdropProps) {
       window.removeEventListener('pointerout', onPointerOut);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', resize);
+      window.removeEventListener(FOOTER_SPIKE_EVENT, onFooterSpike);
       document.removeEventListener('visibilitychange', onVisibility);
       reducedQuery?.removeEventListener?.('change', onReducedMotion);
       ratioQuery?.removeEventListener?.('change', onRatioChange);

@@ -1,19 +1,6 @@
 import { MAIN_CONTENT_ID } from './main-content';
 import { prefersReducedMotion } from './motion';
 
-/** What the footer neuron says before it has fired. */
-export const RESTING_NOTE = 'Resting at -70 mV.';
-
-/** The footer's live line for how many spikes the visitor has fired. */
-export function spikeNote(count: number): string {
-  if (!Number.isFinite(count) || count < 1) return RESTING_NOTE;
-  const spikes = Math.floor(count);
-  if (spikes === 1) return '1 spike fired.';
-  if (spikes % 100 === 0) return `${spikes} spikes. You may be part neuron.`;
-  if (spikes % 10 === 0) return `${spikes} spikes. Fire together, wire together.`;
-  return `${spikes} spikes fired.`;
-}
-
 /**
  * Scrolls back to the top (smoothly, unless reduced motion is asked for) and
  * moves focus to the page's `<main>`, so keyboard users start over at the

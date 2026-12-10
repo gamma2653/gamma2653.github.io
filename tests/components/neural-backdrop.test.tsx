@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from '@rstest/core';
 import { act, render } from '@testing-library/react';
 import NeuralBackdrop from '../../src/components/neural-backdrop';
+import { FOOTER_SPIKE_EVENT, sendSpike } from '../../src/lib/footer-neuron';
 
 type Listener = (event: { matches: boolean }) => void;
 type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
@@ -243,6 +244,66 @@ describe('NeuralBackdrop', () => {
     expect(frames.state.queued.size).toBe(0);
     act(() => observer.callback?.([{ isIntersecting: true }]));
     expect(canvas).toHaveAttribute('data-state', 'running');
+  });
+
+  test('takes a spike from the footer neuron and shows it as a volley on the next frame', () => {
+    stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const { container } = render(<NeuralBackdrop />);
+    const canvas = canvasOf(container);
+    expect(canvas).not.toHaveAttribute('data-volleys');
+    expect(sendSpike(0.5)).toBe(true);
+    expect(canvas).not.toHaveAttribute('data-volleys');
+    act(() => frames.run(16));
+    expect(canvas).toHaveAttribute('data-volleys', '1');
+  });
+
+  test('a volley puts more on the canvas than the same frames without one', () => {
+    const arcsAfter = (spike: boolean) => {
+      const calls = stubContext();
+      const frames = stubAnimationFrames();
+      const { unmount } = render(<NeuralBackdrop />);
+      if (spike) sendSpike(1);
+      const before = calls.arc;
+      act(() => frames.run(16));
+      act(() => frames.run(32));
+      unmount();
+      return calls.arc - before;
+    };
+    stubReducedMotion(false);
+    expect(arcsAfter(true)).toBeGreaterThan(arcsAfter(false));
+  });
+
+  test('keeps the latest volleys while off-screen and shows them one at a time once back', () => {
+    stubContext();
+    stubReducedMotion(false);
+    const frames = stubAnimationFrames();
+    const observer = stubIntersectionObserver();
+    const { container } = render(<NeuralBackdrop />);
+    const canvas = canvasOf(container);
+    act(() => observer.callback?.([{ isIntersecting: false }]));
+    for (let sent = 0; sent < 8; sent++) expect(sendSpike(0)).toBe(true);
+    expect(frames.state.queued.size).toBe(0);
+    expect(canvas).not.toHaveAttribute('data-volleys');
+
+    act(() => observer.callback?.([{ isIntersecting: true }]));
+    act(() => frames.run(1000));
+    expect(canvas).toHaveAttribute('data-volleys', '1');
+    act(() => frames.run(1016));
+    expect(canvas).toHaveAttribute('data-volleys', '1');
+    for (let now = 1300; now <= 4000; now += 300) act(() => frames.run(now));
+    expect(canvas).toHaveAttribute('data-volleys', '5');
+  });
+
+  test('leaves the spike alone under reduced motion, and once unmounted', () => {
+    stubContext();
+    stubReducedMotion(true);
+    const { container, unmount } = render(<NeuralBackdrop />);
+    expect(sendSpike(1)).toBe(false);
+    expect(canvasOf(container)).not.toHaveAttribute('data-volleys');
+    unmount();
+    expect(window.dispatchEvent(new CustomEvent(FOOTER_SPIKE_EVENT, { cancelable: true }))).toBe(true);
   });
 
   test('switching to reduced motion stops the animation and leaves a still frame', () => {
