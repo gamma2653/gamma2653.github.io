@@ -1,5 +1,5 @@
 import { expect, test, describe } from '@rstest/core';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   createMemoryHistory,
@@ -28,7 +28,8 @@ function renderNav(initialPath = '/') {
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   });
   // @ts-expect-error - router type mismatch between test stub and registered router
-  return render(<RouterProvider router={router} />);
+  const view = render(<RouterProvider router={router} />);
+  return { ...view, router };
 }
 
 const categoryLinks = [
@@ -131,6 +132,58 @@ describe('Navbar', () => {
       'data-status',
       'active',
     );
+  });
+
+  test('mobile menu closes when the page changes from outside it', async () => {
+    const user = userEvent.setup();
+    renderNav('/about');
+    const button = await screen.findByRole('button', { name: 'Open main menu' });
+    await user.click(button);
+    expect(screen.getByRole('link', { name: 'Software' })).toBeInTheDocument();
+
+    // The brand link sits in the bar, outside the menu.
+    await user.click(screen.getByRole('link', { name: 'Christopher De Jesus' }));
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Software' })).not.toBeInTheDocument());
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('mobile menu closes when the route changes without a click', async () => {
+    const user = userEvent.setup();
+    const { router } = renderNav('/about');
+    await user.click(await screen.findByRole('button', { name: 'Open main menu' }));
+    expect(screen.getByRole('link', { name: 'Software' })).toBeInTheDocument();
+
+    // As a `g` shortcut or the Back button would.
+    await act(async () => {
+      await router.navigate({ to: '/contact' });
+    });
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Software' })).not.toBeInTheDocument());
+  });
+
+  test('Projects popover closes when the route changes from elsewhere', async () => {
+    const user = userEvent.setup();
+    const { router } = renderNav('/about');
+    await user.click(await screen.findByRole('button', { name: 'Projects' }));
+    expect(await screen.findByRole('link', { name: 'Software' })).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate({ to: '/contact' });
+    });
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Software' })).not.toBeInTheDocument());
+  });
+
+  test('the menu button and theme toggle keep the site-wide focus ring', async () => {
+    renderNav();
+    for (const button of [
+      await screen.findByRole('button', { name: 'Open main menu' }),
+      screen.getByRole('button', { name: /Switch to (dark|light) theme/ }),
+    ]) {
+      // A focus-visible:outline-* utility would override the base accent-600 / accent-300 ring.
+      expect(button.className).not.toMatch(/focus-visible:outline/);
+    }
   });
 
   test('marks the current page with aria-current', async () => {

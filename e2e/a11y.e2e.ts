@@ -49,6 +49,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ).toEqual([]);
     });
 
+    test('the screenshot viewer has no WCAG 2.1 A/AA violations', async ({ page }) => {
+      await page.goto(url('/software'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.getByRole('button', { name: 'View Campaign Master screenshot 1' }).click();
+      await expect(page.getByRole('dialog', { name: 'Campaign Master screenshot 1' })).toBeVisible();
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        violations.map(({ id, help, nodes }) => ({ id, help, targets: nodes.map((node) => node.target.join(' ')) })),
+      ).toEqual([]);
+    });
+
     test('the focused network view has no WCAG 2.1 A/AA violations', async ({ page }) => {
       await page.goto(url('/contact'));
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -61,6 +74,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(
         violations.map(({ id, help, nodes }) => ({ id, help, targets: nodes.map((node) => node.target.join(' ')) })),
       ).toEqual([]);
+    });
+
+    test('the nav\'s buttons show the same focus ring as its links', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'keyboard focus is checked on desktop');
+      await page.goto(url('/'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // Skip link, brand, About, Projects, Contact, theme toggle.
+      const stops: { name: string; color: string }[] = [];
+      for (let stop = 0; stop < 6; stop += 1) {
+        await page.keyboard.press('Tab');
+        stops.push(
+          await page.evaluate(() => {
+            const element = document.activeElement as HTMLElement;
+            return {
+              name: element.getAttribute('aria-label') ?? element.textContent?.trim() ?? '',
+              color: getComputedStyle(element).outlineColor,
+            };
+          }),
+        );
+      }
+      expect(stops[5].name).toMatch(/Switch to (dark|light) theme/);
+      for (const { color } of stops) expect(color).toBe(stops[0].color);
     });
 
     test('keyboard focus is visible', async ({ page, isMobile }) => {

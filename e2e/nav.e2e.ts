@@ -35,6 +35,20 @@ test.describe('navigation', () => {
     await expect(nav.getByRole('link', { name: 'Contact' })).toBeHidden();
   });
 
+  test('the menu closes when the page changes from outside it', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'the menu button only exists below md');
+    await page.goto(url('/about'));
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    const menu = nav.getByRole('button', { name: 'Open main menu' });
+    await menu.click();
+    await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Christopher De Jesus' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(nav.getByRole('link', { name: 'Contact' })).toBeHidden();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('the hero buttons lead to projects and contact', async ({ page }) => {
     await page.goto(url('/'));
     await page.getByRole('main').getByRole('link', { name: 'Contact' }).first().click();
@@ -45,9 +59,16 @@ test.describe('navigation', () => {
     await page.goto(url('/software'));
     const progress = page.getByTestId('scroll-progress');
     await expect(progress).toHaveAttribute('data-progress', '0.00');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // Screenshots without a reserved height can still grow the page after the
+    // first jump (one long column on a phone), leaving the reader short of the
+    // bottom; jump again on each try until the bottom holds.
+    await expect
+      .poll(async () => {
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        return progress.getAttribute('data-progress');
+      })
+      .toBe('1.00');
     await expect(progress).toHaveAttribute('data-state', 'tracking');
-    await expect(progress).toHaveAttribute('data-progress', '1.00');
   });
 
   test('only the current page\'s active bar carries the view-transition name', async ({ page, isMobile }) => {

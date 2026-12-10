@@ -13,8 +13,9 @@ type ImageModalProps = {
   onNext?: () => void;
 }
 
-const stepButtonClasses =
-  'absolute top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors';
+/** The round buttons laid over the image: close, previous and next. */
+const overlayButton = 'absolute rounded-full bg-black/50 p-2 text-white hover:bg-black/70 transition-colors';
+const stepButtonClasses = `${overlayButton} top-1/2 -translate-y-1/2`;
 
 export default function ImageModal({ isOpen, onClose, imageSrc, imageAlt, onPrevious, onNext }: ImageModalProps) {
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -28,25 +29,40 @@ export default function ImageModal({ isOpen, onClose, imageSrc, imageAlt, onPrev
   };
 
   return (
-    <Dialog open={isOpen} onClose={onClose} className="relative z-50">
+    // Headless UI puts role="dialog" on this root, so it needs a box of its own
+    // (fixed children add none); it is named after the image it shows.
+    // The arrow keys are handled here, on the root: Headless UI focuses the
+    // dialog element itself when it opens, so a handler on anything inside it
+    // would never see a key pressed before Tab.
+    <Dialog
+      open={isOpen}
+      onClose={onClose}
+      aria-label={imageAlt || undefined}
+      className="fixed inset-0 z-50"
+      onKeyDown={handleKeyDown}
+    >
       <DialogBackdrop className="fixed inset-0 bg-black/75 transition-opacity" />
 
-      <div className="fixed inset-0 z-10 overflow-y-auto" onKeyDown={handleKeyDown}>
+      <div className="fixed inset-0 z-10 overflow-y-auto">
         <div className="flex min-h-full items-center justify-center p-4">
           <DialogPanel className="relative max-w-7xl w-full">
+            {/* On the image's corner, not above it: above the panel it left the
+                screen on short viewports such as a phone held sideways. First
+                in the panel, so it is the first Tab stop. */}
             <button
+              type="button"
               onClick={onClose}
-              className="absolute -top-12 right-0 text-white hover:text-gray-300 transition-colors"
+              className={`${overlayButton} top-2 right-2`}
               aria-label="Close modal"
             >
-              <XMarkIcon className="h-8 w-8" />
+              <XMarkIcon className="h-6 w-6" aria-hidden="true" />
             </button>
 
             {imageSrc != null && (
               <img
                 src={imageSrc}
                 alt={imageAlt}
-                className="w-full h-auto max-h-[90vh] object-contain rounded-lg"
+                className="w-full h-auto max-h-[calc(100dvh-2rem)] object-contain rounded-lg"
               />
             )}
 

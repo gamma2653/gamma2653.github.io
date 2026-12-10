@@ -3,6 +3,8 @@ import ImageModal from './image-modal';
 
 type CollageProps = {
     imgs: string[];
+    /** What the images show; each is described as "<label> <n>". */
+    label?: string;
 }
 
 // Tailwind only generates classes it can see written out in full, so the
@@ -13,14 +15,14 @@ function gridClasses(count: number): string {
     return 'grid grid-cols-1 gap-3 sm:gap-4';
 }
 
-const Collage = ({ imgs }: CollageProps) => {
+const Collage = ({ imgs, label = 'Collage Image' }: CollageProps) => {
     const [openIndex, setOpenIndex] = useState<number | null>(null);
 
     if (imgs.length === 0) {
         return <div>No images to display.</div>;
     }
 
-    const altFor = (index: number) => `Collage Image ${index + 1}`;
+    const altFor = (index: number) => `${label} ${index + 1}`;
 
     return (
         <>
@@ -32,7 +34,7 @@ const Collage = ({ imgs }: CollageProps) => {
                                 type="button"
                                 onClick={() => setOpenIndex(index)}
                                 aria-label={`View ${altFor(index)}`}
-                                className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500"
+                                className="block w-full cursor-zoom-in rounded-lg"
                             >
                                 <img
                                     src={img}

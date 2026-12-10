@@ -112,7 +112,7 @@ export default function CaseStudyCard({ study, variant = 'full' }: CaseStudyCard
 
       {images.length > 0 && (
         <div className={clsx('mt-6', images.length === 1 && 'max-w-2xl')}>
-          <Collage imgs={images} />
+          <Collage imgs={images} label={`${title} screenshot`} />
         </div>
       )}
     </Card>

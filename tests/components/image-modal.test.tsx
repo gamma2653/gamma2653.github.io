@@ -35,6 +35,28 @@ describe('ImageModal', () => {
     expect(closed).toBe(true);
   });
 
+  test('the dialog is named after the image it shows', () => {
+    render(<ImageModal {...defaultProps} />);
+    expect(screen.getByRole('dialog', { name: 'Modal image' })).toBeInTheDocument();
+  });
+
+  test('the dialog root covers the viewport, so it has a box of its own', () => {
+    render(<ImageModal {...defaultProps} />);
+    expect(screen.getByRole('dialog')).toHaveClass('fixed', 'inset-0');
+  });
+
+  test('the close button sits on the image, which fits the viewport', () => {
+    render(<ImageModal {...defaultProps} />);
+    const close = screen.getByRole('button', { name: 'Close modal' });
+    const image = screen.getByAltText('Modal image');
+    // In the same panel as the image, on its corner: never above the panel, off screen.
+    expect(close.parentElement).toBe(image.parentElement);
+    expect(close).toHaveClass('top-2', 'right-2');
+    expect(close).not.toHaveClass('-top-12');
+    expect(close).toHaveAttribute('type', 'button');
+    expect(image).toHaveClass('max-h-[calc(100dvh-2rem)]');
+  });
+
   test('renders dialog element when open', () => {
     render(<ImageModal {...defaultProps} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -77,6 +99,21 @@ describe('ImageModal', () => {
     const image = screen.getByAltText('Modal image');
     fireEvent.keyDown(image, { key: 'ArrowRight' });
     fireEvent.keyDown(image, { key: 'ArrowLeft' });
+    expect(calls).toEqual(['next', 'previous']);
+  });
+
+  test('arrow keys work with focus on the dialog itself, where Headless UI puts it on open', () => {
+    const calls: string[] = [];
+    render(
+      <ImageModal
+        {...defaultProps}
+        onPrevious={() => calls.push('previous')}
+        onNext={() => calls.push('next')}
+      />,
+    );
+    const dialog = screen.getByRole('dialog');
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
     expect(calls).toEqual(['next', 'previous']);
   });
 

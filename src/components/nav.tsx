@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
   Disclosure,
@@ -55,6 +56,22 @@ function ActiveBar() {
   );
 }
 
+/**
+ * Mounted while a menu is open: closes it when the route changes by any other
+ * way than its own links (the brand link, a `g` shortcut, Back or Forward).
+ * Headless UI's Disclosure never closes by itself, and a Popover only does on
+ * an outside click or when focus leaves it.
+ */
+function CloseOnRouteChange({ pathname, close }: { pathname: string; close: () => void }) {
+  const openedAt = useRef(pathname);
+  useEffect(() => {
+    if (pathname === openedAt.current) return;
+    openedAt.current = pathname;
+    close();
+  }, [pathname, close]);
+  return null;
+}
+
 export default function Navbar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const projectsActive = categories.some(
@@ -67,8 +84,9 @@ export default function Navbar() {
       aria-label="Main"
       className="vt-nav sticky top-0 z-40 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 backdrop-blur print:hidden"
     >
-      {({ open }) => (
+      {({ open, close }) => (
         <>
+          {open && <CloseOnRouteChange pathname={pathname} close={close} />}
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
             <Link
               to="/"
@@ -93,30 +111,35 @@ export default function Navbar() {
                   </Link>
                 </li>
                 <Popover as="li" className="relative">
-                  <PopoverButton
-                    data-status={projectsActive ? 'active' : undefined}
-                    className={clsx(barLink, 'group cursor-pointer')}
-                  >
-                    Projects
-                    <ChevronDownIcon
-                      className="h-4 w-4 motion-safe:transition-transform group-data-open:rotate-180"
-                      aria-hidden="true"
-                    />
-                    <ActiveBar />
-                  </PopoverButton>
-                  <PopoverPanel className="absolute right-0 top-full z-50 w-44 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-1 shadow-lg">
-                    {({ close }) => (
-                      <ul>
-                        {categories.map(({ to, label }) => (
-                          <li key={to}>
-                            <Link to={to} onClick={() => close()} className={panelLink}>
-                              {label}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </PopoverPanel>
+                  {({ open: popoverOpen, close: closePopover }) => (
+                    <>
+                      {popoverOpen && <CloseOnRouteChange pathname={pathname} close={closePopover} />}
+                      <PopoverButton
+                        data-status={projectsActive ? 'active' : undefined}
+                        className={clsx(barLink, 'group cursor-pointer')}
+                      >
+                        Projects
+                        <ChevronDownIcon
+                          className="h-4 w-4 motion-safe:transition-transform group-data-open:rotate-180"
+                          aria-hidden="true"
+                        />
+                        <ActiveBar />
+                      </PopoverButton>
+                      <PopoverPanel className="absolute right-0 top-full z-50 w-44 rounded-md border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-1 shadow-lg">
+                        {({ close: closePanel }) => (
+                          <ul>
+                            {categories.map(({ to, label }) => (
+                              <li key={to}>
+                                <Link to={to} onClick={() => closePanel()} className={panelLink}>
+                                  {label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </PopoverPanel>
+                    </>
+                  )}
                 </Popover>
                 <li>
                   <Link to="/contact" className={barLink}>
@@ -129,7 +152,7 @@ export default function Navbar() {
               <ThemeToggle />
 
               {/* Menu button below md */}
-              <DisclosureButton className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500">
+              <DisclosureButton className="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800">
                 <span className="sr-only">Open main menu</span>
                 {open ? (
                   <XMarkIcon className="block h-6 w-6" aria-hidden="true" />
