@@ -32,6 +32,9 @@ test.describe('print', () => {
     await page.goto(url('/about'));
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('#resume')).toBeVisible();
+    // print:p-0 must win over the section's sm:pl-14/sm:pb-16 (same specificity, so it relies on Tailwind's variant order).
+    await expect(page.locator('#resume')).toHaveCSS('padding-left', '0px');
+    await expect(page.locator('#resume')).toHaveCSS('padding-bottom', '0px');
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
     await expect(page.getByRole('contentinfo')).toBeHidden();
   });

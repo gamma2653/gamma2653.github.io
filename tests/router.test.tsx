@@ -18,7 +18,8 @@ describe('createAppRouter', () => {
     const router = createAppRouter();
     render(<RouterProvider router={router} />);
 
-    expect(await screen.findByText('About Me')).toBeInTheDocument();
+    // The heading's "Me" is its own <span>, so match the accessible name, not a text node.
+    expect(await screen.findByRole('heading', { level: 1, name: 'About Me' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/about');
   });
 

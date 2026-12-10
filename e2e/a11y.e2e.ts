@@ -51,6 +51,22 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('an "On this page" jump focuses the section heading visibly', async ({ page, isMobile, browserName }) => {
+      test.skip(isMobile, 'keyboard focus is checked on desktop');
+      await page.goto(url('/about'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const before = page.url();
+      await page.getByRole('navigation', { name: 'On this page' }).getByRole('button', { name: 'Beyond Code' }).focus();
+      await page.keyboard.press('Enter');
+      const heading = page.getByRole('heading', { level: 2, name: 'Beyond Code' });
+      await expect(heading).toBeFocused();
+      expect(page.url()).toBe(before);
+      // When :focus-visible shows after programmatic focus is up to the browser; Chromium shows it after a key press.
+      if (browserName === 'chromium') {
+        expect(await heading.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+      }
+    });
+
     test('/ has no WCAG 2.1 A/AA violations with motion, once the hero entrance has finished', async ({ page }) => {
       // The home hero animates in and its backdrop runs only when motion is allowed.
       await page.emulateMedia({ reducedMotion: 'no-preference' });
