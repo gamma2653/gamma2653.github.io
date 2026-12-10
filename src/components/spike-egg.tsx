@@ -5,6 +5,7 @@ import {
   CASCADE_MS,
   TOAST_MS,
   createSecretWatcher,
+  isInDialog,
   isTypingTarget,
   type SecretId,
 } from '../lib/easter-egg';
@@ -91,7 +92,7 @@ function toastFor({ secret, count, roll }: Fired): { icon: ReactNode; title: str
 }
 
 /**
- * The easter eggs: typing a secret outside a field shows a toast. `spike` fires
+ * The easter eggs: typing a secret outside a field or dialog shows a toast. `spike` fires
  * an "action potential", the Konami code sets off a cascade (a teal burst over
  * the page, drawn only under motion-safe) and `d20` rolls a die. The status
  * region is always rendered, so screen readers announce each toast.
@@ -115,7 +116,9 @@ export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
         setShown(false);
         return;
       }
-      if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event.target)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // A dialog makes the page under it inert, so a toast fired from inside one could not be reached.
+      if (isTypingTarget(event.target) || isInDialog(event.target)) return;
       const secret = watch(event.key);
       if (secret === null) return;
       counts.current[secret] += 1;

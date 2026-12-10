@@ -1,6 +1,6 @@
 // Keyboard shortcuts (src/components/keyboard-shortcuts.tsx): "?" lists them,
 // and "g" then a letter goes to a page. Nothing here touches the network.
-import { isTypingTarget } from './easter-egg';
+import { isInDialog, isTypingTarget } from './easter-egg';
 
 /** Opens the shortcut list. */
 export const HELP_KEY = '?';
@@ -60,9 +60,7 @@ export type ShortcutKeyEvent = Pick<
  */
 export function isShortcutEvent(event: ShortcutKeyEvent): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.defaultPrevented) return false;
-  if (isTypingTarget(event.target)) return false;
-  const target = event.target;
-  return !(target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"], dialog') !== null);
+  return !isTypingTarget(event.target) && !isInDialog(event.target);
 }
 
 /** Opens the shortcut list from anywhere (the footer hint), without a router. */

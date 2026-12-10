@@ -120,6 +120,22 @@ describe('SpikeEgg', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
+  test('secrets typed inside a dialog do not count', () => {
+    render(
+      <>
+        <div role="dialog" aria-label="Open dialog">
+          <button type="button">Inside</button>
+        </div>
+        <SpikeEgg />
+      </>,
+    );
+    const inside = screen.getByRole('button', { name: 'Inside' });
+    type('spike', inside);
+    press(KONAMI_CODE, inside);
+    type('d20', inside);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
   test('typing d20 rolls a die and says what came up', () => {
     render(<SpikeEgg random={() => 0.99} />);
     type('d20');

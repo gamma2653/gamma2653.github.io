@@ -7,6 +7,7 @@ import {
   createSecretWatcher,
   createSequenceMatcher,
   greetConsole,
+  isInDialog,
   isTypingTarget,
 } from '../../src/lib/easter-egg';
 
@@ -108,6 +109,30 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(document.createElement('button'))).toBe(false);
     expect(isTypingTarget(window)).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe('isInDialog', () => {
+  test('is true inside a dialog of any kind', () => {
+    for (const make of [
+      () => Object.assign(document.createElement('div'), { role: 'dialog' }),
+      () => Object.assign(document.createElement('div'), { role: 'alertdialog' }),
+      () => document.createElement('dialog'),
+    ]) {
+      const dialog = make();
+      if (dialog.tagName === 'DIV') dialog.setAttribute('role', (dialog as HTMLElement & { role: string }).role);
+      const button = document.createElement('button');
+      dialog.appendChild(button);
+      expect(isInDialog(button)).toBe(true);
+      expect(isInDialog(dialog)).toBe(true);
+    }
+  });
+
+  test('is false on the page itself and on non-elements', () => {
+    expect(isInDialog(document.body)).toBe(false);
+    expect(isInDialog(document.createElement('button'))).toBe(false);
+    expect(isInDialog(window)).toBe(false);
+    expect(isInDialog(null)).toBe(false);
   });
 });
 

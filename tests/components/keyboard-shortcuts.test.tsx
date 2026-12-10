@@ -1,15 +1,23 @@
 import { describe, expect, test } from '@rstest/core';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRouterState } from '@tanstack/react-router';
 import KeyboardShortcuts from '../../src/components/keyboard-shortcuts';
 import { GO_SHORTCUTS, openShortcuts } from '../../src/lib/shortcuts';
 import { renderWithRouter } from '../test-utils';
+
+/** Shows the router's current path, so a test can see where a shortcut went. */
+function Where() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  return <p data-testid="where">{pathname}</p>;
+}
 
 async function renderShortcuts() {
   renderWithRouter(
     <>
       <input aria-label="Name" />
       <p>ready</p>
+      <Where />
       <KeyboardShortcuts />
     </>,
   );
@@ -49,6 +57,35 @@ describe('KeyboardShortcuts', () => {
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name' }), { key: '?' });
     fireEvent.keyDown(document.body, { key: '?', ctrlKey: true });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('g then a letter goes to that page, and only the letter is handled', async () => {
+    await renderShortcuts();
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+    // fireEvent answers false when the key was preventDefault-ed.
+    expect(fireEvent.keyDown(document.body, { key: 'g' })).toBe(true);
+    expect(fireEvent.keyDown(document.body, { key: 'a' })).toBe(false);
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/about$/));
+  });
+
+  test('g then a letter typed into a field stays in the field', async () => {
+    await renderShortcuts();
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    fireEvent.keyDown(field, { key: 'g' });
+    expect(fireEvent.keyDown(field, { key: 'a' })).toBe(true);
+    await act(async () => {});
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
+  });
+
+  test('keys pressed inside the open list do not navigate', async () => {
+    await renderShortcuts();
+    fireEvent.keyDown(document.body, { key: '?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    fireEvent.keyDown(close, { key: 'g' });
+    expect(fireEvent.keyDown(close, { key: 'a' })).toBe(true);
+    await act(async () => {});
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/);
   });
 
   test('openShortcuts() opens it too', async () => {

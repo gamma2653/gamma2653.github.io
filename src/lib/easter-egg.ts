@@ -98,6 +98,11 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** True when a key event comes from inside a dialog, which has keys of its own (and makes the rest of the page inert). */
+export function isInDialog(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('[role="dialog"], [role="alertdialog"], dialog') !== null;
+}
+
 /** One styled greeting for visitors who open the developer tools. */
 export function greetConsole(out: Pick<Console, 'info'> = console): void {
   out.info(
