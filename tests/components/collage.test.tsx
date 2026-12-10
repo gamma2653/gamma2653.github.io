@@ -126,6 +126,18 @@ describe('Collage', () => {
     expect(dialog.querySelector('img')).toHaveAttribute('src', '/img1.jpg');
   });
 
+  test('names the images and their buttons after the given label', async () => {
+    render(<Collage imgs={['/img1.jpg', '/img2.jpg']} label="Sample screenshot" />);
+    expect(screen.getByAltText('Sample screenshot 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View Sample screenshot 2' }));
+    expect(await screen.findByRole('dialog', { name: 'Sample screenshot 2' })).toBeInTheDocument();
+  });
+
+  test('image buttons keep the site-wide focus ring', () => {
+    render(<Collage imgs={['/img1.jpg']} />);
+    expect(screen.getByRole('button', { name: 'View Collage Image 1' }).className).not.toMatch(/focus-visible:outline/);
+  });
+
   test('a single image has no previous or next buttons', async () => {
     render(<Collage imgs={['/img1.jpg']} />);
     fireEvent.click(screen.getByRole('button', { name: 'View Collage Image 1' }));

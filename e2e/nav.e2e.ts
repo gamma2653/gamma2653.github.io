@@ -35,6 +35,20 @@ test.describe('navigation', () => {
     await expect(nav.getByRole('link', { name: 'Contact' })).toBeHidden();
   });
 
+  test('the menu closes when the page changes from outside it', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'the menu button only exists below md');
+    await page.goto(url('/about'));
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    const menu = nav.getByRole('button', { name: 'Open main menu' });
+    await menu.click();
+    await expect(nav.getByRole('link', { name: 'Contact' })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Christopher De Jesus' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(nav.getByRole('link', { name: 'Contact' })).toBeHidden();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('the hero buttons lead to projects and contact', async ({ page }) => {
     await page.goto(url('/'));
     await page.getByRole('main').getByRole('link', { name: 'Contact' }).first().click();

@@ -75,6 +75,13 @@ describe('CaseStudyCard (full)', () => {
     expect(images.map((img) => img.getAttribute('src'))).toEqual(['/one.webp', '/two.webp']);
   });
 
+  test('names the collage screenshots after the study', () => {
+    render(<CaseStudyCard study={study} />);
+    expect(screen.getByAltText('Sample Study screenshot 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View Sample Study screenshot 2' })).toBeInTheDocument();
+    expect(screen.queryByAltText(/Collage Image/)).not.toBeInTheDocument();
+  });
+
   test('carries the spotlight on its card surface', () => {
     render(<CaseStudyCard study={study} />);
     const light = screen.getByRole('article').querySelector('[data-part="card-spotlight"]') as HTMLElement;

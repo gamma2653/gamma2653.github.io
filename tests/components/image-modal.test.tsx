@@ -35,6 +35,28 @@ describe('ImageModal', () => {
     expect(closed).toBe(true);
   });
 
+  test('the dialog is named after the image it shows', () => {
+    render(<ImageModal {...defaultProps} />);
+    expect(screen.getByRole('dialog', { name: 'Modal image' })).toBeInTheDocument();
+  });
+
+  test('the dialog root covers the viewport, so it has a box of its own', () => {
+    render(<ImageModal {...defaultProps} />);
+    expect(screen.getByRole('dialog')).toHaveClass('fixed', 'inset-0');
+  });
+
+  test('the close button sits on the image, which fits the viewport', () => {
+    render(<ImageModal {...defaultProps} />);
+    const close = screen.getByRole('button', { name: 'Close modal' });
+    const image = screen.getByAltText('Modal image');
+    // In the same panel as the image, on its corner: never above the panel, off screen.
+    expect(close.parentElement).toBe(image.parentElement);
+    expect(close).toHaveClass('top-2', 'right-2');
+    expect(close).not.toHaveClass('-top-12');
+    expect(close).toHaveAttribute('type', 'button');
+    expect(image).toHaveClass('max-h-[calc(100dvh-2rem)]');
+  });
+
   test('renders dialog element when open', () => {
     render(<ImageModal {...defaultProps} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
