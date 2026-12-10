@@ -67,7 +67,9 @@ export default function KeyboardShortcuts() {
   }, [navigate]);
 
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} className="relative z-50 print:hidden">
+    // Headless UI puts role="dialog" and its name on this root, so it must have a
+    // box of its own (fixed children add no height): it covers the viewport.
+    <Dialog open={open} onClose={() => setOpen(false)} className="fixed inset-0 z-50 print:hidden">
       <DialogBackdrop className="fixed inset-0 bg-gray-950/60" />
 
       <div className="fixed inset-0 overflow-y-auto">
