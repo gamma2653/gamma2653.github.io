@@ -10,8 +10,8 @@ const half =
   'h-0.5 flex-1 rounded-full from-accent-500 to-transparent dark:from-accent-400 motion-safe:transition-transform motion-safe:delay-500 motion-safe:duration-700 motion-safe:ease-out';
 
 /**
- * The break between the sections of a page (Home, Software, Robotics): a flat
- * membrane trace with one action potential in the middle. The first time it
+ * The break between the sections of a page (Home, Software, Robotics, About,
+ * Contact): a flat membrane trace with one action potential in the middle. The first time it
  * scrolls into view the spike draws itself and the trace runs out to both
  * sides, all `motion-safe:`; without IntersectionObserver or under reduced
  * motion it is drawn at once. Decorative (`aria-hidden`) and never printed.

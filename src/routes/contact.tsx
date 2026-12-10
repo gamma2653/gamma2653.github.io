@@ -5,6 +5,7 @@ import Page from '../components/page';
 import { LINKS } from '../data/links';
 import { externalLink } from '../lib/external-link';
 import Card from '../components/card';
+import SectionDivider from '../components/section-divider';
 
 export const Route = createFileRoute('/contact')({
   component: RouteComponent,
@@ -144,7 +145,8 @@ function RouteComponent() {
         ))}
       </ul>
 
-      <p className="mt-10 max-w-prose text-sm sm:text-base text-gray-600 dark:text-gray-400">
+      <SectionDivider />
+      <p className="max-w-prose text-sm sm:text-base text-gray-600 dark:text-gray-400">
         Every channel ends at the same neuron, so pick whichever feels easiest. Curious what I work on first? Browse
         the <Link to="/software">projects</Link>.
       </p>

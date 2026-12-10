@@ -6,6 +6,7 @@ import butter_tasty from '../assets/images/butter_tasty.webp';
 import Card from '../components/card';
 import AboutHeader from '../components/about-header';
 import AboutSection from '../components/about-section';
+import SectionDivider from '../components/section-divider';
 import D20Roller from '../components/d20-roller';
 import ExperienceList from '../components/experience-list';
 import ResumeProjects from '../components/resume-projects';
@@ -55,6 +56,9 @@ function RouteComponent() {
             </p>
           )}
         </AboutHeader>
+
+        {/* Between the introduction and the numbered sections, outside the spine. */}
+        <SectionDivider />
 
         <AboutSection {...aboutSection('why')}>
           <p className={`${prose} ${dropCap}`}>
