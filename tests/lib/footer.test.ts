@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test, describe } from '@rstest/core';
-import { backToTop, finishAtTop, USER_SCROLL_EVENTS, type ScrollView } from '../../src/lib/footer';
+import { afterEach, beforeEach, expect, rstest, test, describe } from '@rstest/core';
+import { backToTop, finishAtTop, SCROLL_CHECK_MS, USER_SCROLL_EVENTS, type ScrollView } from '../../src/lib/footer';
 import { MAIN_CONTENT_ID } from '../../src/lib/main-content';
 
 const originalMatchMedia = window.matchMedia;
@@ -15,6 +15,10 @@ function setReducedMotion(reduce: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
+function setScrollY(y: number) {
+  Object.defineProperty(window, 'scrollY', { value: y, configurable: true, writable: true });
+}
+
 beforeEach(() => {
   scrolls = [];
   window.scrollTo = ((...args: unknown[]) => {
@@ -23,6 +27,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Visitor input ends any watch a smooth backToTop() left running, so none outlives its test.
+  window.dispatchEvent(new Event('keydown'));
+  rstest.useRealTimers();
+  setScrollY(0);
   window.matchMedia = originalMatchMedia;
   window.scrollTo = originalScrollTo;
   document.body.innerHTML = '';
@@ -77,6 +85,43 @@ describe('backToTop', () => {
 
   test('does nothing harmful without a main element', () => {
     expect(() => backToTop()).not.toThrow();
+  });
+
+  describe('finishing the scroll', () => {
+    // The page sits far down and the stubbed scrollTo never moves it: a scroll that stalls.
+    beforeEach(() => {
+      rstest.useFakeTimers();
+      setScrollY(1500);
+    });
+
+    test('jumps to the top when a smooth scroll stalls', () => {
+      setReducedMotion(false);
+      addMain();
+      backToTop();
+      expect(scrolls).toEqual([[{ top: 0, behavior: 'smooth' }]]);
+      rstest.advanceTimersByTime(SCROLL_CHECK_MS);
+      expect(scrolls).toEqual([[{ top: 0, behavior: 'smooth' }], [0, 0]]);
+    });
+
+    test('starts no watch under reduced motion', () => {
+      setReducedMotion(true);
+      addMain();
+      backToTop();
+      rstest.advanceTimersByTime(SCROLL_CHECK_MS * 4);
+      expect(scrolls).toEqual([[{ top: 0, behavior: 'auto' }]]);
+    });
+
+    test('starts no watch after the scrollTo(0, 0) fallback', () => {
+      setReducedMotion(false);
+      addMain();
+      window.scrollTo = ((...args: unknown[]) => {
+        if (typeof args[0] === 'object') throw new TypeError('no options');
+        scrolls.push(args);
+      }) as typeof window.scrollTo;
+      backToTop();
+      rstest.advanceTimersByTime(SCROLL_CHECK_MS * 4);
+      expect(scrolls).toEqual([[0, 0]]);
+    });
   });
 });
 

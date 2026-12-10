@@ -131,4 +131,45 @@ test.describe('footer', () => {
       });
     });
   }
+
+  // The tests above pass whenever the engine's own smooth scroll arrives, so they cannot show the
+  // fallback works. This one makes the smooth scroll stop halfway, in every browser.
+  test.describe('Back to top when the smooth scroll stops short', () => {
+    test.use({ reducedMotion: 'no-preference' });
+
+    test('finishes the way to the top with a jump', async ({ page }) => {
+      await page.goto(url('/software'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await page.evaluate(() => {
+        const scrollTo = window.scrollTo.bind(window) as (...args: unknown[]) => void;
+        const calls: string[] = [];
+        (window as unknown as { backToTopCalls: string[] }).backToTopCalls = calls;
+        // Stands in for an engine that drops a smooth scroll part-way: halfway up at once, then still.
+        window.scrollTo = ((...args: unknown[]) => {
+          calls.push(JSON.stringify(args));
+          const options = args[0];
+          if (typeof options === 'object' && options !== null && (options as ScrollToOptions).behavior === 'smooth') {
+            scrollTo(0, Math.round(window.scrollY / 2));
+            return;
+          }
+          scrollTo(...args);
+        }) as typeof window.scrollTo;
+        scrollTo(0, document.documentElement.scrollHeight);
+      });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      const before = page.url();
+      await page.getByRole('contentinfo').getByRole('button', { name: 'Back to top' }).click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.getByRole('main')).toBeFocused();
+      expect(page.url()).toBe(before);
+      // The smooth scroll stalled, and the watch's jump is what reached the top.
+      const calls = await page.evaluate(() => (window as unknown as { backToTopCalls: string[] }).backToTopCalls);
+      expect(calls).toEqual(
+        expect.arrayContaining([JSON.stringify([{ top: 0, behavior: 'smooth' }]), JSON.stringify([0, 0])]),
+      );
+      expect(calls.indexOf(JSON.stringify([0, 0]))).toBeGreaterThan(
+        calls.indexOf(JSON.stringify([{ top: 0, behavior: 'smooth' }])),
+      );
+    });
+  });
 });
