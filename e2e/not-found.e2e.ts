@@ -8,10 +8,19 @@ test.describe('not-found page', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(url('/no-such-page'));
     await expect(page.getByRole('heading', { level: 1, name: 'Signal lost' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found | Christopher De Jesus');
     await expect(page.getByRole('main')).toContainText('/no-such-page');
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByRole('contentinfo')).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test('leaving a page for an unknown route replaces the page title', async ({ page }) => {
+    await page.goto(url('/about'));
+    await expect(page).toHaveTitle('About | Christopher De Jesus');
+    await page.goto(url('/no-such-page'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Signal lost' })).toBeVisible();
+    await expect(page).toHaveTitle('Page not found | Christopher De Jesus');
   });
 
   test('a near miss suggests the page, and the suggestion leads there', async ({ page }) => {

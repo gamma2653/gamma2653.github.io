@@ -1,5 +1,8 @@
 // Helpers for the not-found page: where a lost visitor most likely meant to go.
 
+/** The not-found page's name in the document title (`pageTitle(NOT_FOUND_PAGE)`). */
+export const NOT_FOUND_PAGE = 'Page not found';
+
 /** The pages a lost visitor can be sent to, in nav order. */
 export const SITE_PAGES = [
   { path: '/', label: 'Home' },
