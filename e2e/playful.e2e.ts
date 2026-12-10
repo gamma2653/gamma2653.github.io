@@ -44,8 +44,10 @@ test.describe('keyboard shortcuts', () => {
     test.skip(isMobile, 'keyboard focus is checked on desktop');
     await page.goto(url('/contact'));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    const origin = page.getByRole('main').getByRole('link', { name: 'GitHub' });
+    // A button, not a link: WebKit does not focus links the way other engines do, so focus would start on <body>.
+    const origin = page.getByRole('main').getByRole('button', { name: 'Send a spike' });
     await origin.focus();
+    await expect(origin).toBeFocused();
     await page.keyboard.type('spike');
     await expect(page.getByText('Action potential!')).toBeVisible();
     const dismiss = page.getByRole('button', { name: 'Dismiss' });
