@@ -1,6 +1,7 @@
 import { expect, test, describe, afterEach } from '@rstest/core';
 import { act, render, screen, within } from '@testing-library/react';
 import AboutHeader from '../../src/components/about-header';
+import { HERO_ENTER, HERO_STAGGER_MS } from '../../src/lib/page-hero';
 
 type ObserverCallback = (entries: Array<{ isIntersecting: boolean }>) => void;
 
@@ -113,6 +114,17 @@ describe('AboutHeader', () => {
     for (const terminal of terminals) {
       expect(terminal).toHaveClass('opacity-100');
     }
+  });
+
+  test('rises in part by part with the shared header entrance', () => {
+    globals.IntersectionObserver = undefined;
+    const { header } = renderHeader();
+    const entering = Array.from(header.querySelectorAll<HTMLElement>('[class*="animate-hero-in"]'));
+    expect(entering.map((element) => element.tagName)).toEqual(['OL', 'H1', 'DIV', 'NAV']);
+    entering.forEach((element, index) => {
+      expect(element).toHaveClass(HERO_ENTER);
+      expect(element.style.animationDelay).toBe(`${index * HERO_STAGGER_MS}ms`);
+    });
   });
 
   test('moves only under motion-safe', () => {

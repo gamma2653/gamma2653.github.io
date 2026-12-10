@@ -33,6 +33,14 @@ describe('Robotics Route (/robotics)', () => {
     expect(main.getByRole('heading', { level: 1, name: 'Robotics' })).toBeInTheDocument();
   });
 
+  test('opens with a hero header: kicker and the decorative gears motif', async () => {
+    const main = await renderMain('/robotics');
+    const header = main.getByRole('heading', { level: 1, name: 'Robotics' }).closest('header') as HTMLElement;
+    expect(header).toHaveAttribute('data-motif', 'gears');
+    expect(within(header).getByText('Hardware meets software')).toBeInTheDocument();
+    expect(header.querySelector('svg[data-motif="gears"]')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   test('orders the sections: case study, employer block, remaining projects', async () => {
     const main = await renderMain('/robotics');
     const sections = main.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);

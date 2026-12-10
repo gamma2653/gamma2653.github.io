@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router'
 import Page from '../components/page';
 import NeuralBackdrop from '../components/neural-backdrop';
@@ -10,6 +10,7 @@ import { LINKS } from '../data/links';
 import type { ProjectCategory } from '../data/projects';
 import { currentRoles } from '../data/resume';
 import { externalLink } from '../lib/external-link';
+import { HERO_ENTER, heroEnterAfter } from '../lib/page-hero';
 // The only photograph of the owner in the repo. Swapping in a headshot is a one-import change.
 import portrait from '../assets/images/butter_tasty.webp';
 import storyboard from '../assets/images/portfolio/storyboard.webp';
@@ -28,11 +29,12 @@ const button =
 
 // Hero entrance: the name rises in word by word, then the photo, the pitch,
 // the buttons and the links, each a beat after the one before. Only under
-// motion-safe: with reduced motion everything is simply there.
-const ENTER = 'motion-safe:animate-hero-in';
+// motion-safe: with reduced motion everything is simply there. The other
+// pages' headers use the same entrance (src/lib/page-hero.ts).
+const ENTER = HERO_ENTER;
 const NAME_WORDS = ['Christopher', 'De', 'Jesus'];
 const WORD_STAGGER_MS = 90;
-const enterAfter = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
+const enterAfter = heroEnterAfter;
 
 /** "Tagup", "Tagup and Saga Healthcare Co", "A, B and C" */
 function joinNames(names: string[]): string {

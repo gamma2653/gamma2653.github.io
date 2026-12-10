@@ -17,7 +17,7 @@ export const Route = createFileRoute('/software')({
 function RouteComponent() {
   return (
     <Page>
-      <PageHeader title="Software">
+      <PageHeader title="Software" kicker="Things I build" motif="circuit">
         <p>I am always actively developing new software projects and improving my coding skills.</p>
         <p>These are the personal and open-source projects I am excited to share, most recent work first.</p>
       </PageHeader>

@@ -47,8 +47,8 @@ Uses **TanStack Router** with file-based routing:
 Key routes:
 - `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons) over a `NeuralBackdrop` with a staggered entrance, featured case studies, and category entry points
 - `/about` - About page: an `AboutHeader` (places, heading, neuron emblem, introduction, "On this page" jump buttons), then numbered `AboutSection`s on a spine (listed in `ABOUT_SECTIONS` in `src/lib/about.ts`): narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
-- `/software`, `/robotics`, `/academics` - Project category pages; Software and Robotics separate their sections with `SectionDivider`, Academics lays its projects out on a `Timeline`
-- `/contact` - Contact page: a header with a decorative synapse ("you" to "me"; transmitter crosses the cleft three times, motion-safe), numbered channel cards (contact form, LinkedIn, GitHub) whose node fills and pings on hover or focus, and a closing line to the projects
+- `/software`, `/robotics`, `/academics` - Project category pages; Software and Robotics separate their sections with `SectionDivider`, Academics lays its projects out on a `Timeline`. Each opens with a hero `PageHeader` (a kicker, the heading and lead rising in, and its own `HeroMotif`: circuit traces for Software, meshing gears and a servo for Robotics, a spike raster for Academics)
+- `/contact` - Contact page: a header with a decorative synapse ("you" to "me"; transmitter crosses the cleft three times, motion-safe) that rises in with the shared header entrance, numbered channel cards (contact form, LinkedIn, GitHub) whose node fills and pings on hover or focus, and a closing line to the projects
 - Any other address - the root route's `notFoundComponent` (`src/components/not-found.tsx`) renders inside the layout; it keeps the site title and is tested as `/no-such-page` in `e2e/pages.ts` and `lighthouserc.json`
 - SpikeServe (an interactive page where a visitor builds a spiking neural network and sees what it does) is **taken down for now**: it has no route and no link. Its components, client and tests are kept. See *SpikeServe page* below for how to bring it back
 
@@ -69,7 +69,8 @@ Key routes:
 - `image-modal.tsx` - `ImageModal` shows one enlarged image in a dialog; optional `onPrevious`/`onNext` add Previous/Next image buttons and the Left/Right arrow keys
 - `card.tsx` - `Card` surface (`as`, `interactive` hover lift, `reveal` on by default); with `reveal` the `as` tag is a `Reveal` wrapper around the surface
 - `reveal.tsx` - `Reveal` fades/slides content in once on first intersection (uses `src/lib/use-in-view.ts`); shows content immediately without IntersectionObserver or under reduced motion
-- `page-header.tsx` - `PageHeader` renders the page `h1` plus an optional lead paragraph block
+- `page-header.tsx` - `PageHeader` renders the page `h1` plus an optional `kicker` line and lead paragraph block. With a `motif` it is the page's hero: a two-column header (like Contact's) whose kicker, heading and lead rise in one beat apart (`HERO_ENTER`/`heroStep` from `src/lib/page-hero.ts`) beside a `HeroMotif` shown from `sm`. Without one it renders plainly (not-found, SpikeServe)
+- `hero-motif.tsx` - `HeroMotif`, the line-art beside a project page's heading: `circuit` (traces from a `</>` chip, pads light up), `gears` (two meshing gears turn once, a servo horn sweeps once) and `raster` (a membrane trace fires while spike ticks fill in left to right, the column under the spike firing in every row). Geometry and data are pure in `src/lib/page-hero.ts` (tested in `tests/lib/page-hero.test.ts`; the gears' turns must stay in the inverse ratio of their teeth). Strokes draw in on first intersection through `drawIn`, everything moving is `motion-safe:`, and under reduced motion or without IntersectionObserver it is drawn at once. `aria-hidden`, click-through, and hidden in print and forced-colors mode by the `.hero-motif` hook in `src/page-hero.css`
 - `tag.tsx` - `Tag` small rounded accent chip used for technology labels
 - `project-card.tsx` - `ProjectCard` renders one `Project` as an interactive `Card` (thumbnail, or its generated `ProjectArt` when it has no images; screenshot strip opening `ImageModal`, which steps through the screenshots with Previous/Next, tags, repository and other links)
 - `category-card.tsx` - `CategoryCard` is a `Link` to a category page wrapping an interactive `Card` (image, label, project count); used on the home page
@@ -80,7 +81,7 @@ Key routes:
 - `emphasis.tsx` - `Emphasis` renders resume text, turning `**phrase**` into bold
 - `skill-groups.tsx` - `SkillGroups` renders the resume's skills as one line per group
 - `print-resume-button.tsx` - `PrintResumeButton` calls `window.print()` to print/save the About resume region
-- `about-header.tsx` - `AboutHeader` opens the About page: an ordered list of places, the `h1` with a hand-drawn underline, a decorative neuron emblem (strokes draw in through `drawIn` from `src/lib/about.ts`), the introduction as its lead, and an "On this page" row of buttons that call `goToSection` (scrolls, then focuses the section heading; never a `#id` link, because the hash holds the route). Hidden in print
+- `about-header.tsx` - `AboutHeader` opens the About page: an ordered list of places, the `h1` with a hand-drawn underline, a decorative neuron emblem (strokes draw in through `drawIn` from `src/lib/about.ts`), the introduction as its lead, and an "On this page" row of buttons that call `goToSection` (scrolls, then focuses the section heading; never a `#id` link, because the hash holds the route). Places, heading, lead and the jump row rise in with the shared header entrance. Hidden in print
 - `about-section.tsx` - `AboutSection` is one numbered About section: a region named by its `h2` (`tabIndex={-1}`, number `aria-hidden` outside the heading) on a vertical spine. On first intersection its node pings once, its spine segment fills and its heading slides in, all `motion-safe:`. `printable` keeps it in print (the resume); otherwise it is `print:hidden`. Spread `aboutSection(id)` into it
 - `d20-roller.tsx` - `D20Roller` rolls a d20 (`rollD20`/`describeRoll` in `src/lib/about.ts`): the die turns once per roll under `motion-safe:` and the result is announced in a `role="status"` line (as a new node each roll, so a repeated result is announced again); takes `random` for tests. The die's face is the exported `D20Die`, also used by the d20 secret in `SpikeEgg`
 - `project-grid.tsx` - `ProjectGrid` lays `ProjectCard`s out in a responsive grid (1 column, 2 from `sm`, 3 from `lg`)
@@ -115,7 +116,7 @@ Key routes:
 - **Tailwind CSS v4** with PostCSS; there is no Tailwind config file, theme tokens live in the `@theme` block of `src/styles.css`
 - Dark mode is class-based: `@custom-variant dark` in `src/styles.css` makes every `dark:` utility follow a `.dark` class on `<html>`. `ThemeToggle` (`src/components/theme-toggle.tsx`) switches it through `src/lib/theme.ts`, which persists the choice in localStorage key `theme` and follows the OS (`prefers-color-scheme`) until the user toggles
 - Responsive breakpoints: `sm:`, `md:`, `lg:`; the nav goes horizontal at `md:` and collapses behind a menu button below it
-- Global styles in `src/styles.css`
+- Global styles in `src/styles.css`; the page hero motif's `@theme` (`animate-hero-turn`) and `.hero-motif` hook live in `src/page-hero.css`, imported at the top of it
 - Uses Headless UI for accessible components (Disclosure, etc.)
 - Icons from Heroicons
 
@@ -124,7 +125,8 @@ Key routes:
 - `gray-50` .. `gray-950` - re-tinted with Tailwind's slate values, so every `gray-*` utility is a cool neutral
 - `font-display` - Space Grotesk Variable, self-hosted through `@fontsource-variable/space-grotesk` (no third-party font requests). Applied to `h1`-`h3` by the base layer.
 - `animate-page-in` - short fade/slide used by `Page` as the route transition
-- `animate-hero-in` - fade/rise/unblur for the home hero's entrance; each part gets a later `animation-delay` (the hero is on screen at load, so it uses this rather than `Reveal`)
+- `animate-hero-in` - fade/rise/unblur for the home hero's entrance and every page header's (`HERO_ENTER`, with `heroEnterAfter`/`heroStep` from `src/lib/page-hero.ts`); each part gets a later `animation-delay` (headers are on screen at load, so they use this rather than `Reveal`)
+- `animate-hero-turn` - in `src/page-hero.css`: a `HeroMotif` gear or servo horn turns once from the angle in `--hero-turn` (set with `heroTurn()`) to rest
 - `animate-backdrop-in` - slow fade-in of the hero's `NeuralBackdrop`
 - `animate-spike-travel`, `animate-terminal-flash` - the footer neuron's spike and terminal (one run per press)
 - `animate-transmit` - the contact synapse's transmitter (three runs, then rests)
@@ -182,6 +184,7 @@ Key routes:
 - End-to-end tests live in `e2e/` as `*.e2e.ts` (Playwright, not picked up by Rstest) and run against `rsbuild preview` in Chromium, Firefox, WebKit and a mobile viewport: every route (deep link, refresh, images, overflow, link targets), navigation, theme toggle, print, and axe WCAG 2.1 A/AA checks in light and dark
 - `e2e/home.e2e.ts` covers the home hero: the backdrop is decorative and click-through, still under reduced motion (and redrawn on a theme switch), running with motion, paused on a hidden tab or off-screen, hidden in forced-colors mode (Chromium); `a11y.e2e.ts` also runs axe on `/` with motion once the entrance has finished
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
+- `e2e/page-hero.e2e.ts` covers the page headers: the motifs are decorative, click-through, shown from `sm`, not printed and hidden in forced colours (Chromium); headers rise in with motion and stand still under reduced motion; the Robotics gears turn once and rest; axe runs on each header with motion, in light and dark
 - `e2e/touches.e2e.ts` covers the site-wide touches (not-found way back, theme switch, route changes, easter egg) with and without reduced motion
 - `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
 - `e2e/playful.e2e.ts` covers the shortcut list (`?`, focus trap, Escape, the footer hint), `g` navigation, the Konami and d20 secrets and the cursor sparks, with and without reduced motion; `a11y.e2e.ts` runs axe on the open shortcut list

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "@fontsource-variable/space-grotesk";
+/* Page hero motifs (src/components/hero-motif.tsx): their own @theme and hooks. */
+@import "./page-hero.css";
 
 @theme {
   --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
