@@ -5,6 +5,7 @@ import ImageModal from './image-modal';
 import ProjectArt from './project-art';
 import Tag from './tag';
 import { externalLink } from '../lib/external-link';
+import { CARD_IMAGE_ZOOM } from '../lib/motion';
 
 type ProjectCardProps = {
   project: Project;
@@ -32,7 +33,7 @@ export default function ProjectCard({ project }: ProjectCardProps) {
             alt={imageAlt(0)}
             loading="lazy"
             decoding="async"
-            className="aspect-video w-full object-cover"
+            className={`aspect-video w-full object-cover ${CARD_IMAGE_ZOOM}`}
           />
         </button>
       ) : (

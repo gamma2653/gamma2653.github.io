@@ -7,6 +7,7 @@ import Collage from './collage';
 import ProjectArt from './project-art';
 import Tag from './tag';
 import { externalLink } from '../lib/external-link';
+import { CARD_IMAGE_ZOOM } from '../lib/motion';
 
 type CaseStudyCardProps = {
   study: CaseStudy;
@@ -48,13 +49,15 @@ export default function CaseStudyCard({ study, variant = 'full' }: CaseStudyCard
     return (
       <Card as="article" interactive className="group flex flex-col">
         {images.length > 0 ? (
-          <img
-            src={images[0]}
-            alt={`${title} screenshot`}
-            loading="lazy"
-            decoding="async"
-            className="aspect-video w-full rounded-lg object-cover"
-          />
+          <div className="overflow-hidden rounded-lg">
+            <img
+              src={images[0]}
+              alt={`${title} screenshot`}
+              loading="lazy"
+              decoding="async"
+              className={`aspect-video w-full rounded-lg object-cover ${CARD_IMAGE_ZOOM}`}
+            />
+          </div>
         ) : (
           <ProjectArt seed={id} category={category} testId="case-study-art" />
         )}

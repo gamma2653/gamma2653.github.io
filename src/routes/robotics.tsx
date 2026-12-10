@@ -6,6 +6,7 @@ import Card from '../components/card';
 import PageHeader from '../components/page-header';
 import ProjectGrid from '../components/project-grid';
 import CaseStudyCard from '../components/case-study';
+import SectionDivider from '../components/section-divider';
 import { caseStudiesByCategory, caseStudyProjectIds } from '../data/case-studies';
 import { standardProjects } from '../data/projects';
 import { externalLink } from '../lib/external-link';
@@ -24,13 +25,15 @@ function RouteComponent() {
       </PageHeader>
 
       <h2 className="font-display text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Featured</h2>
-      <div className="mb-10 sm:mb-12 space-y-6 sm:space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         {caseStudiesByCategory('robotics').map((study) => (
           <CaseStudyCard key={study.id} study={study} />
         ))}
       </div>
 
-      <Card as="section" className="mb-10 sm:mb-12 max-w-3xl">
+      <SectionDivider />
+
+      <Card as="section" className="max-w-3xl">
         <a href="https://arcinc.com" {...externalLink} className="no-underline">
           <img src={aroboLogo} alt="aRoboticsCompany logo" loading="lazy" decoding="async" className="mb-4 h-24 sm:h-32 object-contain" />
           <h2 className="font-display text-xl sm:text-2xl font-bold">aRoboticsCompany</h2>
@@ -45,6 +48,7 @@ function RouteComponent() {
         </p>
       </Card>
 
+      <SectionDivider />
       <h2 className="font-display text-xl sm:text-2xl font-bold mb-4 sm:mb-6">More projects</h2>
       <ProjectGrid projects={standardProjects('robotics', caseStudyProjectIds('robotics'))} />
     </Page>

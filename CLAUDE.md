@@ -47,7 +47,7 @@ Uses **TanStack Router** with file-based routing:
 Key routes:
 - `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons) over a `NeuralBackdrop` with a staggered entrance, featured case studies, and category entry points
 - `/about` - About page: an `AboutHeader` (places, heading, neuron emblem, introduction, "On this page" jump buttons), then numbered `AboutSection`s on a spine (listed in `ABOUT_SECTIONS` in `src/lib/about.ts`): narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
-- `/software`, `/robotics`, `/academics` - Project category pages
+- `/software`, `/robotics`, `/academics` - Project category pages; Software and Robotics separate their sections with `SectionDivider`, Academics lays its projects out on a `Timeline`
 - `/contact` - Contact page: a header with a decorative synapse ("you" to "me"; transmitter crosses the cleft three times, motion-safe), numbered channel cards (contact form, LinkedIn, GitHub) whose node fills and pings on hover or focus, and a closing line to the projects
 - Any other address - the root route's `notFoundComponent` (`src/components/not-found.tsx`) renders inside the layout; it keeps the site title and is tested as `/no-such-page` in `e2e/pages.ts` and `lighthouserc.json`
 - SpikeServe (an interactive page where a visitor builds a spiking neural network and sees what it does) is **taken down for now**: it has no route and no link. Its components, client and tests are kept. See *SpikeServe page* below for how to bring it back
@@ -59,7 +59,10 @@ Key routes:
 - `site-footer.tsx` - `SiteFooter`: copyright with the computed year, a "Fire a neuron" button (each press sends a spike down a tiny `aria-hidden` axon under `motion-safe:` and lights its terminal; a `role=status` line counts spikes with `spikeNote()`) and "Back to top" (`backToTop()` scrolls up, smoothly unless reduced motion, and focuses `<main>` without touching the hash route). Helpers in `src/lib/footer.ts`. It has no internal `Link`, because `Page` is tested without a router
 - `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `new-tab-hint.tsx` - `NewTabHint`, a hidden "Opens in a new tab" text rendered once in `__root.tsx`; links spread `externalLink` from `src/lib/external-link.ts` (target, rel and `aria-describedby` pointing at it), so screen readers announce it without changing link names. Use `externalLink` for every external link
-- `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
+- `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories. The current page's bar link shows a teal active bar (`.nav-active-bar` in `src/styles.css`: only the active one is displayed and carries `view-transition-name: nav-active`, so it glides to the new link inside the route's View Transition). `ScrollProgress` sits along its bottom edge
+- `scroll-progress.tsx` - `ScrollProgress`, a 2px teal reading-progress bar on the nav's bottom edge (`scrollProgress()` in `src/lib/motion.ts`); updated at most once per frame by writing `transform` inline (never add `scale-x-*` classes to it), hidden on pages too short to scroll (`data-state="idle"`), `aria-hidden` and not printed; only its easing is `motion-safe:`
+- `section-divider.tsx` - `SectionDivider`, the shared break between page sections (Home, Software, Robotics, and the top of `EarlierWork`): a trace with one action potential whose spike draws in (`animate-trace-draw`) and whose halves run out to the sides on first intersection, motion-safe; `aria-hidden`, not printed. It brings its own vertical margin
+- `timeline.tsx` - `Timeline` (an `ol`) and `TimelineEntry` (an `li`): entries on a teal rail whose node fills and pings once and whose rail draws down when the entry is reached (`data-reached`), motion-safe. Only the decoration moves, so content never prints invisible; the rail and nodes are `print:hidden`. Used by `ExperienceList` and `/academics`
 - `collage.tsx` - Image collage component for project showcases; the enlarged view (`ImageModal`) steps through its images with Previous/Next and the arrow keys
 - `container.tsx` - General container component
 - `image.tsx` - Image wrapper utilities
@@ -72,7 +75,7 @@ Key routes:
 - `category-card.tsx` - `CategoryCard` is a `Link` to a category page wrapping an interactive `Card` (image, label, project count); used on the home page
 - `case-study.tsx` - `CaseStudyCard` renders a `CaseStudy` either `full` (problem / what I built / outcome, on category pages) or `compact` (thumbnail, or `ProjectArt` without images, summary and a link to the category page, on the home page)
 - `earlier-work.tsx` - `EarlierWork` compact row of projects with `tier: 'earlier'`, each marked with a small `ProjectArt` glyph
-- `experience-list.tsx` - `ExperienceList` renders resume roles on About as title lines (title, company, location, dates opposite) with bullets
+- `experience-list.tsx` - `ExperienceList` renders resume roles on About as title lines (title, company, location, dates opposite) with bullets, hung on a `Timeline` on screen
 - `resume-projects.tsx` - `ResumeProjects` renders the resume's Projects section the same way
 - `emphasis.tsx` - `Emphasis` renders resume text, turning `**phrase**` into bold
 - `skill-groups.tsx` - `SkillGroups` renders the resume's skills as one line per group
@@ -135,7 +138,7 @@ Key routes:
 **Motion**: all animation, transitions that move things, and hover transforms must use `motion-safe:` variants (e.g. `motion-safe:animate-page-in`, `motion-safe:hover:-translate-y-1`) so nothing moves under `prefers-reduced-motion: reduce`.
 - Route changes run inside a View Transition (`defaultViewTransition` in `src/router.tsx`) where the browser has one: the nav (`.vt-nav`) stays still and the old page lifts away above the new one. Under reduced motion every view-transition animation is off; without View Transitions `page-in` alone is the transition
 - A theme switch sets `data-theme-switch` on `<html>` for the length of its transition, which folds the nav into the circular reveal
-- Interactive cards lift on hover and on keyboard focus inside (`has-focus-visible:`), and settle when pressed; nav bar links show a teal `::after` bar on hover, focus and open; in-text links have a half-strength underline that fills in on hover
+- Interactive cards lift on hover and on keyboard focus inside (`has-focus-visible:`), and settle when pressed; their images zoom slightly inside a clipped frame on hover (`CARD_IMAGE_ZOOM` in `src/lib/motion.ts`); nav bar links show a teal `::after` bar on hover, focus and open, and the active bar slides between links on route changes; in-text links have a half-strength underline that fills in on hover
 
 ### Key Patterns
 

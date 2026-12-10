@@ -59,4 +59,20 @@ describe('ExperienceList', () => {
       expect(entry).not.toHaveAttribute('data-revealed');
     }
   });
+
+  test('hangs the roles on one timeline, in order, with a rail between them', () => {
+    render(<ExperienceList roles={roles} />);
+    const entries = screen.getAllByRole('article').map((article) => article.closest('li') as HTMLElement);
+    expect(entries[0].parentElement).toBe(entries[1].parentElement);
+    expect(entries[0].parentElement?.tagName).toBe('OL');
+    for (const entry of entries) {
+      // jsdom has no IntersectionObserver, so every entry is drawn at once.
+      expect(entry).toHaveAttribute('data-reached', 'true');
+      // The rail and nodes do not print, and the printed resume keeps its layout.
+      expect(entry).toHaveClass('print:pl-0');
+    }
+    expect(entries[0]).toHaveClass('pb-3');
+    expect(entries[0].querySelector('[data-part="rail"]')).not.toBeNull();
+    expect(entries[1].querySelector('[data-part="rail"]')).toBeNull();
+  });
 });

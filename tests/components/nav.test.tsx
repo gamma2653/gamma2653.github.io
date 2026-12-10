@@ -158,6 +158,32 @@ describe('Navbar', () => {
     expect(await screen.findByRole('navigation', { name: 'Main' })).toHaveClass('vt-nav');
   });
 
+  test('every bar link carries the active bar that slides to the current page', async () => {
+    renderNav('/about');
+    const about = await screen.findByRole('link', { name: 'About' });
+    for (const item of [
+      about,
+      screen.getByRole('link', { name: 'Contact' }),
+      screen.getByRole('button', { name: 'Projects' }),
+    ]) {
+      const bar = item.querySelector(':scope > [data-part="active-bar"]');
+      expect(bar).toHaveAttribute('aria-hidden', 'true');
+      expect(bar).toHaveClass('nav-active-bar', 'bg-accent-600', 'forced-colors:bg-[CanvasText]');
+      expect(item).not.toHaveClass('data-[status=active]:border-accent-600');
+    }
+    // styles.css shows the bar, and names it for the view transition, only under data-status="active".
+    expect(about).toHaveAttribute('data-status', 'active');
+    expect(screen.getByRole('link', { name: 'Contact' })).not.toHaveAttribute('data-status', 'active');
+  });
+
+  test('shows the reading progress bar along its bottom edge', async () => {
+    renderNav();
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const progress = within(nav).getByTestId('scroll-progress');
+    expect(progress).toHaveAttribute('aria-hidden', 'true');
+    expect(progress).toHaveClass('absolute', 'inset-x-0', '-bottom-px');
+  });
+
   test('bar links sweep an underline in on hover and focus, motion-safe', async () => {
     renderNav();
     for (const link of [

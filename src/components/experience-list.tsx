@@ -1,6 +1,7 @@
 import { dateRange, type Role } from '../data/resume';
 import Emphasis from './emphasis';
 import { externalLink } from '../lib/external-link';
+import { Timeline, TimelineEntry } from './timeline';
 
 type ExperienceListProps = {
   roles: Role[];
@@ -12,15 +13,20 @@ function qualifier({ partTime, contract }: Role): string | undefined {
   return undefined;
 }
 
-/** Resume roles, each laid out as in the resume document: a title line with the dates opposite, then bullets. */
+/**
+ * Resume roles, each laid out as in the resume document: a title line with the dates opposite, then bullets.
+ * On screen they hang on a `Timeline` whose nodes fill as each role is reached; the timeline does not print.
+ */
 export default function ExperienceList({ roles }: ExperienceListProps) {
   return (
-    <div className="space-y-3">
-      {roles.map((role) => {
+    <Timeline>
+      {roles.map((role, index) => {
         const dates = dateRange(role);
         const note = qualifier(role);
+        const last = index === roles.length - 1;
         return (
-          <article key={`${role.title}-${role.company}`} className="print:break-inside-avoid">
+          <TimelineEntry key={`${role.title}-${role.company}`} last={last} className={last ? undefined : 'pb-3'}>
+          <article className="print:break-inside-avoid">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
               <h4 className="font-bold">
                 <em>{role.title}</em>
@@ -45,8 +51,9 @@ export default function ExperienceList({ roles }: ExperienceListProps) {
               ))}
             </ul>
           </article>
+          </TimelineEntry>
         );
       })}
-    </div>
+    </Timeline>
   );
 }

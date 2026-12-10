@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { CATEGORY_LABELS, projectsByCategory, type ProjectCategory } from '../data/projects';
 import Card from './card';
+import { CARD_IMAGE_ZOOM } from '../lib/motion';
 
 type CategoryCardProps = {
   category: ProjectCategory;
@@ -18,13 +19,15 @@ export default function CategoryCard({ category, image }: CategoryCardProps) {
         interactive
         className="group-focus-visible:border-accent-400 group-focus-visible:shadow-lg motion-safe:group-focus-visible:-translate-y-1"
       >
-        <img
-          src={image}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="aspect-video w-full rounded-lg object-cover"
-        />
+        <div className="overflow-hidden rounded-lg">
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={`aspect-video w-full rounded-lg object-cover ${CARD_IMAGE_ZOOM}`}
+          />
+        </div>
         <h3 className="mt-4 font-display text-lg font-semibold leading-snug group-hover:text-accent-700 dark:group-hover:text-accent-300">
           {CATEGORY_LABELS[category]}
         </h3>

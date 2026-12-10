@@ -41,6 +41,15 @@ test.describe('navigation', () => {
     await expect(page).toHaveURL(/#\/contact$/);
   });
 
+  test('the reading progress bar fills as the page scrolls', async ({ page }) => {
+    await page.goto(url('/software'));
+    const progress = page.getByTestId('scroll-progress');
+    await expect(progress).toHaveAttribute('data-progress', '0.00');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(progress).toHaveAttribute('data-state', 'tracking');
+    await expect(progress).toHaveAttribute('data-progress', '1.00');
+  });
+
   test('the nav stays in view while scrolling', async ({ page }) => {
     await page.goto(url('/software'));
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
