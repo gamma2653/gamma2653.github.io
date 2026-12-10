@@ -78,7 +78,7 @@ const App = () => {
           <div className={`mt-6 flex flex-wrap gap-3 ${ENTER}`} style={enterAfter(460)}>
             <Link
               to="/software"
-              className={`${button} bg-accent-700 text-white shadow-md hover:bg-accent-800 hover:text-white dark:text-white dark:hover:bg-accent-600 dark:hover:text-white`}
+              className={`${button} bg-accent-700 text-white shadow-md hover:bg-accent-800 hover:text-white dark:text-white dark:hover:text-white`}
             >
               Projects
             </Link>

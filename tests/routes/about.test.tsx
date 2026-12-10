@@ -26,6 +26,15 @@ async function renderAbout() {
   return { ...view, mainElement, main: within(mainElement) };
 }
 
+/** Shades of the accent backgrounds an element takes on hover, in either theme (`hover:bg-accent-800`, `dark:hover:bg-accent-600`). */
+function hoverAccentShades(element: Element): number[] {
+  return (element.getAttribute('class') ?? '')
+    .split(/\s+/)
+    .map((name) => /(?:^|:)hover:bg-accent-(\d+)$/.exec(name)?.[1])
+    .filter((shade): shade is string => shade !== undefined)
+    .map(Number);
+}
+
 const originalPrint = window.print;
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 
@@ -213,6 +222,16 @@ describe('About Route (/about)', () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
+  test('the print button keeps its white text readable on hover in both themes', async () => {
+    const { main } = await renderAbout();
+    const print = main.getByRole('button', { name: 'Print / save resume as PDF' });
+    expect(print).toHaveClass('text-white');
+    // White on accent-600 is about 3.7:1, under AA; accent-700 and darker pass.
+    const shades = hoverAccentShades(print);
+    expect(shades.length).toBeGreaterThan(0);
+    for (const shade of shades) expect(shade).toBeGreaterThanOrEqual(700);
+  });
+
   test('only the resume region prints, under a header of public URLs', async () => {
     const { mainElement, main } = await renderAbout();
     const resume = mainElement.querySelector('#resume') as HTMLElement;
@@ -249,6 +268,16 @@ describe('About Route (/about)', () => {
       'https://www.linkedin.com/in/cdejesus26/',
     );
     expect(main.getByRole('link', { name: 'contact page' }).getAttribute('href')).toContain('/contact');
+  });
+
+  test('the LinkedIn button keeps its white text readable on hover in both themes', async () => {
+    const { main } = await renderAbout();
+    const linkedin = main.getByRole('link', { name: 'LinkedIn' });
+    expect(linkedin).toHaveClass('text-white');
+    // White on accent-600 is about 3.7:1, under AA; accent-700 and darker pass.
+    const shades = hoverAccentShades(linkedin);
+    expect(shades.length).toBeGreaterThan(0);
+    for (const shade of shades) expect(shade).toBeGreaterThanOrEqual(700);
   });
 
   test('publishes no phone number or email address', async () => {
