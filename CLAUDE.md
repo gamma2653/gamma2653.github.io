@@ -48,14 +48,15 @@ Key routes:
 - `/` - Home page: hero (name, pitch, photo, Projects/Contact buttons) over a `NeuralBackdrop` with a staggered entrance, featured case studies, and category entry points
 - `/about` - About page: narrative sections (hidden in print) around a printable resume region (`<section id="resume">`) laid out like the owner's resume document (Experience, Projects, Education, Skills & Frameworks) and sized to print on one Letter page
 - `/software`, `/robotics`, `/academics` - Project category pages
-- `/contact` - Contact page
+- `/contact` - Contact page: a header with a decorative synapse ("you" to "me"; transmitter crosses the cleft three times, motion-safe), numbered channel cards (contact form, LinkedIn, GitHub) whose node fills and pings on hover or focus, and a closing line to the projects
 - Any other address - the root route's `notFoundComponent` (`src/components/not-found.tsx`) renders inside the layout; it keeps the site title and is tested as `/no-such-page` in `e2e/pages.ts` and `lighthouserc.json`
 - SpikeServe (an interactive page where a visitor builds a spiking neural network and sees what it does) is **taken down for now**: it has no route and no link. Its components, client and tests are kept. See *SpikeServe page* below for how to bring it back
 
 ### Component Structure
 
 **Layout Components** (in `src/components/`):
-- `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and an in-flow footer with the computed year
+- `page.tsx` - Main page wrapper: `max-w-5xl` container, page-in transition, and the in-flow `SiteFooter`
+- `site-footer.tsx` - `SiteFooter`: copyright with the computed year, a "Fire a neuron" button (each press sends a spike down a tiny `aria-hidden` axon under `motion-safe:` and lights its terminal; a `role=status` line counts spikes with `spikeNote()`) and "Back to top" (`backToTop()` scrolls up, smoothly unless reduced motion, and focuses `<main>` without touching the hash route). Helpers in `src/lib/footer.ts`. It has no internal `Link`, because `Page` is tested without a router
 - `skip-link.tsx` - `SkipLink`, the first tab stop on every page (rendered in `__root.tsx`); focuses `Page`'s `<main id="main-content">` without changing the hash route
 - `new-tab-hint.tsx` - `NewTabHint`, a hidden "Opens in a new tab" text rendered once in `__root.tsx`; links spread `externalLink` from `src/lib/external-link.ts` (target, rel and `aria-describedby` pointing at it), so screen readers announce it without changing link names. Use `externalLink` for every external link
 - `nav.tsx` - Navigation bar with dropdown menu, dark mode image switching, and project categories
@@ -116,7 +117,10 @@ Key routes:
 - `animate-page-in` - short fade/slide used by `Page` as the route transition
 - `animate-hero-in` - fade/rise/unblur for the home hero's entrance; each part gets a later `animation-delay` (the hero is on screen at load, so it uses this rather than `Reveal`)
 - `animate-backdrop-in` - slow fade-in of the hero's `NeuralBackdrop`
+- `animate-spike-travel`, `animate-terminal-flash` - the footer neuron's spike and terminal (one run per press)
+- `animate-transmit` - the contact synapse's transmitter (three runs, then rests)
 - `animate-trace-draw` (draws a path with `pathLength="1"`) and `animate-toast-in` - defined in the site-wide touches block at the end of `src/styles.css`, which has its own `@theme`; add new site-wide motion there rather than to the first `@theme`
+- Decorative animations run a fixed number of times and rest in a meaningful still state; nothing loops on its own
 
 **Base styles**: `body` carries the page background and text colour, `#root` is a full-height flex column (which keeps the footer at the bottom on short pages), and links are accent coloured with no visited colour and an accent `:focus-visible` outline.
 
@@ -169,6 +173,7 @@ Key routes:
 - `e2e/home.e2e.ts` covers the home hero: the backdrop is decorative and click-through, still under reduced motion (and redrawn on a theme switch), running with motion, paused on a hidden tab or off-screen, hidden in forced-colors mode (Chromium); `a11y.e2e.ts` also runs axe on `/` with motion once the entrance has finished
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
 - `e2e/touches.e2e.ts` covers the site-wide touches (not-found way back, theme switch, route changes, easter egg) with and without reduced motion
+- `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
 
 ## Continuous Integration
 

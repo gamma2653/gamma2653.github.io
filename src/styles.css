@@ -69,6 +69,53 @@
       transform: none;
     }
   }
+
+  /* Footer neuron (src/components/site-footer.tsx): one spike runs down the axon per press, then the terminal flashes. */
+  --animate-spike-travel: spike-travel 600ms cubic-bezier(0.4, 0, 0.6, 1) both;
+  --animate-terminal-flash: terminal-flash 700ms ease-out both;
+  /* Contact synapse (src/routes/contact.tsx): transmitter crosses the cleft three times and rests where it lands. */
+  --animate-transmit: transmit 1800ms ease-in-out 3 both;
+
+  @keyframes spike-travel {
+    from {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes terminal-flash {
+    0%,
+    70% {
+      transform: scale(1);
+    }
+    85% {
+      transform: scale(1.8);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes transmit {
+    0% {
+      transform: translateX(-14px);
+      opacity: 0;
+    }
+    35% {
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+      opacity: 1;
+    }
+  }
 }
 
 @layer base {

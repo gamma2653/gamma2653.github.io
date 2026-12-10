@@ -1,5 +1,5 @@
 import { expect, test, describe } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import {
   createMemoryHistory,
   createRouter,
@@ -53,6 +53,32 @@ describe('Contact Route (/contact)', () => {
         el.textContent?.includes('LinkedIn'),
     );
     expect(linkedinLink).toBeDefined();
+  });
+
+  test('lists three numbered channels, the contact form first', async () => {
+    renderRoute('/contact');
+    await screen.findByRole('heading', { name: /Get in Touch/ });
+    const main = within(screen.getByRole('main'));
+    const items = within(main.getByRole('list')).getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByRole('link')).toHaveAttribute('href', LINKS.contactForm);
+    expect(items[0]).toHaveTextContent('01Direct line');
+    expect(within(items[1]).getByRole('link', { name: 'LinkedIn' })).toBeInTheDocument();
+    expect(within(items[2]).getByRole('link', { name: 'GitHub' })).toBeInTheDocument();
+  });
+
+  test('the synapse drawing and card nodes are decorative and move only under motion-safe', async () => {
+    renderRoute('/contact');
+    await screen.findByRole('heading', { name: /Get in Touch/ });
+    const main = screen.getByRole('main');
+    expect(main.querySelector('header svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(main.querySelectorAll('[data-part="node"][aria-hidden="true"]')).toHaveLength(3);
+    const animated = [...main.querySelectorAll('[class*="animate-"]')];
+    expect(animated.length).toBeGreaterThan(0);
+    for (const element of animated) {
+      const names = (element.getAttribute('class') ?? '').split(' ').filter((name) => name.includes('animate-'));
+      for (const name of names) expect(name.startsWith('motion-safe:')).toBe(true);
+    }
   });
 
   test('renders GitHub link in page content', async () => {

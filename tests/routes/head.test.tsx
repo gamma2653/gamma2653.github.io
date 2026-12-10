@@ -9,12 +9,10 @@ import { routeTree } from '../../src/routeTree.gen';
 import { SITE, pageTitle } from '../../src/lib/site';
 
 function renderRoute(path: string) {
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
+  const history = createMemoryHistory({ initialEntries: [path] });
+  const router = createRouter({ routeTree, history });
   // @ts-expect-error - test router vs registered router type mismatch
-  return render(<RouterProvider router={router} />);
+  render(<RouterProvider router={router} />);
 }
 
 const cases: Array<[string, string]> = [
