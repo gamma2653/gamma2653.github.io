@@ -112,14 +112,23 @@ test.describe('footer', () => {
     });
   });
 
-  test('Back to top scrolls up and focuses the main content without changing the route', async ({ page }) => {
-    await page.goto(url('/software'));
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    const before = page.url();
-    await page.getByRole('contentinfo').getByRole('button', { name: 'Back to top' }).click();
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-    await expect(page.getByRole('main')).toBeFocused();
-    expect(page.url()).toBe(before);
-  });
+  // Smooth with motion, a jump under reduced motion: both must arrive at the top.
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test.describe(`Back to top with reducedMotion: ${reducedMotion}`, () => {
+      test.use({ reducedMotion });
+
+      test('scrolls up and focuses the main content without changing the route', async ({ page }) => {
+        await page.goto(url('/software'));
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        const before = page.url();
+        await page.getByRole('contentinfo').getByRole('button', { name: 'Back to top' }).click();
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        // Focus is moved by the button, not by the click, so this holds in WebKit too.
+        await expect(page.getByRole('main')).toBeFocused();
+        expect(page.url()).toBe(before);
+      });
+    });
+  }
 });
