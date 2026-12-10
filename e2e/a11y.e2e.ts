@@ -54,6 +54,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('/ has no WCAG 2.1 A/AA violations with motion, once the hero entrance has finished', async ({ page }) => {
+      // The home hero animates in and its backdrop runs only when motion is allowed.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(url('/'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('section[aria-labelledby="hero-title"] canvas')).toHaveAttribute('data-state', 'running');
+      await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'));
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        violations.map(({ id, help, nodes }) => ({ id, help, targets: nodes.map((node) => node.target.join(' ')) })),
+      ).toEqual([]);
+    });
+
     test('the skip link moves focus past the nav without changing the route', async ({ page, isMobile }) => {
       test.skip(isMobile, 'keyboard focus is checked on desktop');
       await page.goto(url('/about'));
