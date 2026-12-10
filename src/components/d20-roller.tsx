@@ -10,7 +10,8 @@ type D20RollerProps = {
 /**
  * A die to roll for fun. The die turns a full turn per roll (motion-safe only,
  * so under reduced motion just the number changes) and the result is
- * announced in a polite live region.
+ * announced in a polite live region. Each roll puts a new node there, so a
+ * result equal to the last one is announced again.
  */
 export default function D20Roller({ random = Math.random }: D20RollerProps) {
   const [roll, setRoll] = useState<number | null>(null);
@@ -66,7 +67,7 @@ export default function D20Roller({ random = Math.random }: D20RollerProps) {
           critical ? 'text-accent-800 dark:text-accent-200' : 'text-gray-700 dark:text-gray-300',
         )}
       >
-        {roll !== null && describeRoll(roll)}
+        {roll !== null && <span key={turns}>{describeRoll(roll)}</span>}
       </p>
     </div>
   );

@@ -25,6 +25,22 @@ describe('D20Roller', () => {
     expect(button).toHaveAccessibleName('Roll a d20');
   });
 
+  test('announces a result again when it repeats', () => {
+    render(<D20Roller random={() => 0.32} />);
+    const button = screen.getByRole('button', { name: 'Roll a d20' });
+    const status = screen.getByRole('status');
+
+    fireEvent.click(button);
+    const first = status.firstElementChild;
+    expect(first).toHaveTextContent('You rolled a 7.');
+
+    // Same text, but a new node: a live region only speaks when its content changes.
+    fireEvent.click(button);
+    expect(status).toHaveTextContent('You rolled a 7.');
+    expect(status.childElementCount).toBe(1);
+    expect(status.firstElementChild).not.toBe(first);
+  });
+
   test('shows the roll on the die and turns it a full turn per roll, under motion-safe only', () => {
     render(<D20Roller random={() => 0.32} />);
     const button = screen.getByRole('button', { name: 'Roll a d20' });
