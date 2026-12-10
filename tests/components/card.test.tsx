@@ -1,6 +1,9 @@
 import { expect, test, describe } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import Card from '../../src/components/card';
+
+const tiltX = (element: HTMLElement) => element.style.getPropertyValue('--card-tilt-x');
 
 describe('Card', () => {
   test('renders children on a div surface by default', () => {
@@ -75,6 +78,46 @@ describe('Card', () => {
     expect(wrapper).not.toHaveClass('card-tilt');
     expect(surface).toHaveClass('card-tilt');
     expect(surface.querySelector(':scope > [data-part="card-spotlight"]')).not.toBeNull();
+  });
+
+  test('spotlight settles when the pointer leaves or focus moves out', () => {
+    render(
+      <Card spotlight reveal={false}>
+        <span>Body</span>
+        <a href="#inside">Inside</a>
+      </Card>,
+    );
+    const surface = screen.getByText('Body').parentElement as HTMLElement;
+
+    surface.style.setProperty('--card-tilt-x', '2deg');
+    fireEvent.pointerLeave(surface);
+    expect(tiltX(surface)).toBe('');
+
+    surface.style.setProperty('--card-tilt-x', '2deg');
+    fireEvent.blur(screen.getByRole('link', { name: 'Inside' }));
+    expect(tiltX(surface)).toBe('');
+  });
+
+  test('spotlight ignores events that bubble up from a portal, like an open image dialog', () => {
+    const elsewhere = document.createElement('div');
+    document.body.append(elsewhere);
+    try {
+      render(
+        <Card spotlight reveal={false}>
+          <span>Body</span>
+          {createPortal(<button type="button">In a dialog</button>, elsewhere)}
+        </Card>,
+      );
+      const surface = screen.getByText('Body').parentElement as HTMLElement;
+      surface.style.setProperty('--card-tilt-x', '2deg');
+      const button = screen.getByRole('button', { name: 'In a dialog' });
+      fireEvent.pointerMove(button);
+      fireEvent.focus(button);
+      fireEvent.blur(button);
+      expect(tiltX(surface)).toBe('2deg');
+    } finally {
+      elsewhere.remove();
+    }
   });
 
   test('merges className onto the surface', () => {

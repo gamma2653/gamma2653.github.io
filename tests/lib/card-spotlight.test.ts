@@ -6,6 +6,7 @@ import {
   CARD_TILT_REFERENCE_PX,
   cardSpotlight,
   isFocusVisible,
+  settleCardSpotlight,
   spotlightAtFocus,
   spotlightAtPointer,
   type CardRect,
@@ -27,6 +28,18 @@ function elementAt(rect: CardRect): HTMLElement {
     }) as DOMRect;
   return element;
 }
+
+/** Makes `element` report `:focus-visible`, which jsdom cannot work out. */
+function visiblyFocused<T extends HTMLElement>(element: T): T {
+  element.matches = ((selector: string) => selector === ':focus-visible') as T['matches'];
+  return element;
+}
+
+const nothing = { x: '', y: '', tiltX: '', tiltY: '' };
+
+// A link centred at (200, 210) on `card`: a third across, 80% down.
+const linkRect: CardRect = { left: 150, top: 200, width: 100, height: 20 };
+const atLink = { x: '33.33%', y: '80%', tiltX: '-1.8deg', tiltY: '-1deg' };
 
 function written(element: HTMLElement) {
   return Object.fromEntries(
@@ -109,5 +122,37 @@ describe('spotlightAtFocus', () => {
     expect(isFocusVisible(link)).toBe(false);
     spotlightAtFocus(element, link);
     expect(written(element)).toEqual({ x: '', y: '', tiltX: '', tiltY: '' });
+  });
+
+  test('points the light and tilt at the centre of an element with visible focus', () => {
+    const element = elementAt(card);
+    spotlightAtFocus(element, visiblyFocused(elementAt(linkRect)));
+    expect(written(element)).toEqual(atLink);
+  });
+});
+
+describe('settleCardSpotlight', () => {
+  test('clears the light when nothing inside has visible focus', () => {
+    const element = elementAt(card);
+    applyCardSpotlight(element, { x: 10, y: 10, tiltX: 1, tiltY: 1 });
+    settleCardSpotlight(element);
+    expect(written(element)).toEqual(nothing);
+  });
+
+  test('goes back to the element that still has visible focus inside', () => {
+    const element = elementAt(card);
+    const link = visiblyFocused(elementAt(linkRect));
+    link.tabIndex = 0;
+    element.append(link);
+    document.body.append(element);
+    try {
+      link.focus();
+      expect(document.activeElement).toBe(link);
+      applyCardSpotlight(element, { x: 10, y: 10, tiltX: 1, tiltY: 1 });
+      settleCardSpotlight(element);
+      expect(written(element)).toEqual(atLink);
+    } finally {
+      element.remove();
+    }
   });
 });

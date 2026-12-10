@@ -354,3 +354,10 @@ html[data-theme-switch] .nav-active-bar {
     display: none;
   }
 }
+
+/* A card that had hover or keyboard focus when printing is printed flat. */
+@media print {
+  .card-tilt {
+    transform: none !important;
+  }
+}

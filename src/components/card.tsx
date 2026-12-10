@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import Reveal from './reveal';
-import { spotlightAtFocus, spotlightAtPointer } from '../lib/card-spotlight';
+import { settleCardSpotlight, spotlightAtFocus, spotlightAtPointer } from '../lib/card-spotlight';
 
 type CardProps = {
   as?: 'div' | 'article' | 'section' | 'li';
@@ -17,12 +17,34 @@ type CardProps = {
   children?: React.ReactNode;
 }
 
+/**
+ * React bubbles events through portals (the screenshot `ImageModal` inside
+ * `ProjectCard`), so only events from what is really inside the card count.
+ */
+function fromInside(event: React.SyntheticEvent<HTMLElement>): boolean {
+  return event.target instanceof Node && event.currentTarget.contains(event.target);
+}
+
 function followPointer(event: React.PointerEvent<HTMLElement>) {
+  if (!fromInside(event)) return;
   spotlightAtPointer(event.currentTarget, event.pointerType, event.clientX, event.clientY);
 }
 
 function followFocus(event: React.FocusEvent<HTMLElement>) {
+  if (!fromInside(event)) return;
   spotlightAtFocus(event.currentTarget, event.target);
+}
+
+function settleOnLeave(event: React.PointerEvent<HTMLElement>) {
+  settleCardSpotlight(event.currentTarget);
+}
+
+function settleOnBlur(event: React.FocusEvent<HTMLElement>) {
+  if (!fromInside(event)) return;
+  // Focus moving to another element of the same card is handled by followFocus.
+  const next = event.relatedTarget;
+  if (next instanceof Node && event.currentTarget.contains(next)) return;
+  settleCardSpotlight(event.currentTarget);
 }
 
 /**
@@ -51,7 +73,9 @@ export default function Card({
     spotlight && 'card-tilt relative isolate motion-safe:transition motion-safe:duration-200',
     className,
   );
-  const follow = spotlight ? { onPointerMove: followPointer, onFocus: followFocus } : undefined;
+  const follow = spotlight
+    ? { onPointerMove: followPointer, onPointerLeave: settleOnLeave, onFocus: followFocus, onBlur: settleOnBlur }
+    : undefined;
   const content = spotlight ? (
     <>
       <span aria-hidden="true" data-part="card-spotlight" className="card-spotlight" />

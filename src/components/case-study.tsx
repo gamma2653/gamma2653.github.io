@@ -84,7 +84,8 @@ export default function CaseStudyCard({ study, variant = 'full' }: CaseStudyCard
   return (
     <Card as="article" spotlight>
       <h3 className="font-display text-xl sm:text-2xl font-bold leading-snug">{title}</h3>
-      {meta && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{meta}</p>}
+      {/* One step stronger than the compact card's: it stays AA under the spotlight. */}
+      {meta && <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{meta}</p>}
 
       <dl className="mt-5 grid gap-5 lg:grid-cols-3 lg:gap-8">
         {sections.map(({ term, text }) => (

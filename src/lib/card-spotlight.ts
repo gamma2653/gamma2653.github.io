@@ -101,3 +101,18 @@ export function spotlightAtFocus(card: HTMLElement, focused: Element): void {
     cardSpotlight(card.getBoundingClientRect(), box.left + box.width / 2, box.top + box.height / 2),
   );
 }
+
+/**
+ * When the pointer leaves the card or focus moves out of it: back to whatever
+ * still has visible focus inside, or cleared. Without this, a later hover with
+ * no pointer movement (the page scrolling under a still pointer) would show the
+ * light and tilt at a stale point.
+ */
+export function settleCardSpotlight(card: HTMLElement): void {
+  const focused = card.ownerDocument.activeElement;
+  if (focused && focused !== card && card.contains(focused) && isFocusVisible(focused)) {
+    spotlightAtFocus(card, focused);
+    return;
+  }
+  applyCardSpotlight(card, null);
+}

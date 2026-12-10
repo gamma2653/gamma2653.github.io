@@ -76,7 +76,8 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         )}
       </h3>
       {tagline && <p className="text-sm font-medium text-gray-700 dark:text-gray-200">{tagline}</p>}
-      {meta && <p className="text-xs text-gray-500 dark:text-gray-400">{meta}</p>}
+      {/* One step stronger than elsewhere: it stays AA under the card's spotlight. */}
+      {meta && <p className="text-xs text-gray-600 dark:text-gray-300">{meta}</p>}
 
       <p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{blurb}</p>
 
