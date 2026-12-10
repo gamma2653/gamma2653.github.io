@@ -40,6 +40,21 @@ test.describe('keyboard shortcuts', () => {
     if (browserName !== 'webkit') await expect(hint).toBeFocused();
   });
 
+  test('dismissing a secret from the keyboard gives focus back to where it was typed', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard focus is checked on desktop');
+    await page.goto(url('/contact'));
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const origin = page.getByRole('main').getByRole('link', { name: 'GitHub' });
+    await origin.focus();
+    await page.keyboard.type('spike');
+    await expect(page.getByText('Action potential!')).toBeVisible();
+    const dismiss = page.getByRole('button', { name: 'Dismiss' });
+    await dismiss.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Action potential!')).toHaveCount(0);
+    await expect(origin).toBeFocused();
+  });
+
   test('g then a letter goes to that page', async ({ page }) => {
     await page.goto(url('/contact'));
     await expect(page.getByRole('heading', { level: 1, name: 'Get in Touch' })).toBeVisible();
@@ -70,6 +85,42 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       else await expect(cascade).toBeVisible();
       // It plays once and leaves the page.
       await expect(cascade).toHaveCount(0);
+    });
+
+    test('the Konami code on the home page sends volleys into the hero network only when motion is allowed', async ({ page }) => {
+      await page.goto(url('/'));
+      const canvas = page.getByRole('region', { name: 'Christopher De Jesus' }).locator('canvas');
+      await expect(canvas).toHaveAttribute('data-state', reducedMotion === 'reduce' ? 'still' : 'running');
+      for (const key of KONAMI) await page.keyboard.press(key);
+      await expect(page.getByText(/Cascade!/)).toBeVisible();
+      if (reducedMotion === 'reduce') {
+        await expect(canvas).not.toHaveAttribute('data-volleys');
+        await expect(page.getByText(/caught the wave/)).toHaveCount(0);
+      } else {
+        await expect(page.getByText(/caught the wave/)).toBeVisible();
+        // The arrows may have scrolled the hero a little; queued volleys play once it is in view.
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(canvas).toHaveAttribute('data-volleys', '3');
+      }
+    });
+
+    test('Send a spike on Contact crosses the synapse, moving only when motion is allowed', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'the synapse is shown from sm');
+      await page.goto(url('/contact'));
+      const header = page.locator('main header');
+      const button = header.getByRole('button', { name: 'Send a spike' });
+      await expect(button).toBeVisible();
+      await button.click();
+      await expect(header.getByRole('status')).toHaveText('1 spike crossed from you to me.');
+      // One-off animations drop out of getAnimations() once finished, so check the computed name.
+      const spike = header.locator('[data-part="synapse-spike"]');
+      await expect(spike).toHaveCSS('animation-name', reducedMotion === 'reduce' ? 'none' : 'synapse-spike');
+      await expect(header.locator('[data-part="transmitter"]').first()).toHaveCSS(
+        'animation-name',
+        reducedMotion === 'reduce' ? 'none' : 'transmit',
+      );
+      await button.click();
+      await expect(header.getByRole('status')).toHaveText('2 spikes crossed from you to me.');
     });
 
     test('typing "d20" rolls a die', async ({ page }) => {

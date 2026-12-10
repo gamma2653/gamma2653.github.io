@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from './motion';
 
 /**
  * True when scroll-triggered reveals should be skipped: there is no
@@ -8,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 function shouldSkipObserver(): boolean {
   if (typeof IntersectionObserver === 'undefined') return true;
   if (typeof window === 'undefined') return true;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  return prefersReducedMotion();
 }
 
 /**

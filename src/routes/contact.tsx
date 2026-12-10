@@ -1,7 +1,7 @@
 import { pageTitle } from '../lib/site';
 import { createFileRoute, Link } from '@tanstack/react-router'
 import clsx from 'clsx';
-import type { CSSProperties } from 'react';
+import { useState } from 'react';
 import Page from '../components/page';
 import { LINKS } from '../data/links';
 import { externalLink } from '../lib/external-link';
@@ -41,15 +41,25 @@ const channels = [
 const membrane = 'text-accent-600 dark:text-accent-400';
 const cytoplasm = 'fill-accent-100 dark:fill-accent-950';
 const TRANSMITTER_Y = [68, 80, 92];
+/** When a sent spike reaches the bouton; matches `--animate-synapse-spike` in src/styles.css. */
+const SPIKE_ARRIVES_MS = 450;
+/** Gap between the transmitter dots released by one sent spike. */
+const RELEASE_STAGGER_MS = 120;
+
+function sentNote(sent: number): string {
+  return sent === 1 ? '1 spike crossed from you to me.' : `${sent} spikes crossed from you to me.`;
+}
 
 /**
  * A synapse from "you" to "me": vesicles in the bouton, transmitter in the
  * cleft and receptors on the far side. The transmitter crosses the cleft a
- * few times (motion-safe only) and rests where it lands.
+ * few times (motion-safe only) and rests where it lands. Each spike `sent`
+ * runs down the axon and releases the transmitter once more (motion-safe
+ * one-offs that end at rest; remounted by key so each press replays them).
  */
-function Synapse({ className, style }: { className?: string; style?: CSSProperties }) {
+function Synapse({ sent, className }: { sent: number; className?: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 320 160" width="320" height="160" fill="none" className={className} style={style}>
+    <svg aria-hidden="true" viewBox="0 0 320 160" width="320" height="160" fill="none" className={className}>
       <g className={membrane} stroke="currentColor" strokeWidth="3" strokeLinecap="round">
         <path d="M0 80 H70" strokeWidth="4" />
         <path d="M70 66 C92 30 150 34 150 80 C150 126 92 130 70 94 Z" className={cytoplasm} />
@@ -68,15 +78,32 @@ function Synapse({ className, style }: { className?: string; style?: CSSProperti
         strokeLinecap="round"
         className="text-accent-700 dark:text-accent-300"
       />
+      {sent > 0 && (
+        <circle
+          key={`spike-${sent}`}
+          data-part="synapse-spike"
+          cx="0"
+          cy="80"
+          r="5"
+          fill="currentColor"
+          className="text-accent-500 opacity-0 motion-safe:animate-synapse-spike"
+        />
+      )}
       {TRANSMITTER_Y.map((y, index) => (
         <circle
-          key={y}
+          key={`${y}-${sent}`}
+          data-part="transmitter"
           cx="166"
           cy={y}
           r="2.5"
           fill="currentColor"
-          className="text-accent-500 motion-safe:animate-transmit"
-          style={{ animationDelay: `${index * 300}ms` }}
+          className={clsx(
+            'text-accent-500',
+            sent === 0 ? 'motion-safe:animate-transmit' : 'motion-safe:animate-transmit-once',
+          )}
+          style={{
+            animationDelay: `${sent === 0 ? index * 300 : SPIKE_ARRIVES_MS + index * RELEASE_STAGGER_MS}ms`,
+          }}
         />
       ))}
       <g className="fill-gray-600 dark:fill-gray-300 font-display text-sm font-semibold" textAnchor="middle">
@@ -88,6 +115,7 @@ function Synapse({ className, style }: { className?: string; style?: CSSProperti
 }
 
 function RouteComponent() {
+  const [sent, setSent] = useState(0);
   return (
     <Page>
       <header className="mb-8 sm:mb-12 grid items-center gap-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-10">
@@ -113,10 +141,24 @@ function RouteComponent() {
             </p>
           </div>
         </div>
-        <Synapse
-          className={`hidden sm:block h-auto w-full max-w-sm md:justify-self-end ${HERO_ENTER}`}
+        <div
+          className={`hidden sm:flex w-full max-w-sm flex-col items-center gap-3 md:justify-self-end ${HERO_ENTER}`}
           style={heroStep(3)}
-        />
+        >
+          <Synapse sent={sent} className="h-auto w-full" />
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <button
+              type="button"
+              onClick={() => setSent((count) => count + 1)}
+              className="rounded-lg border border-accent-600 bg-white px-3 py-1.5 text-sm font-semibold text-accent-800 shadow-sm hover:bg-accent-50 dark:border-accent-400 dark:bg-gray-800 dark:text-accent-200 dark:hover:bg-gray-700"
+            >
+              Send a spike
+            </button>
+            <p role="status" className="min-h-5 text-sm text-gray-600 dark:text-gray-300">
+              {sent > 0 && <span key={sent}>{sentNote(sent)}</span>}
+            </p>
+          </div>
+        </div>
       </header>
 
       <ul className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
