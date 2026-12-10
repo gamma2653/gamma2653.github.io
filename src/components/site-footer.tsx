@@ -2,6 +2,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import { ArrowUpIcon } from '@heroicons/react/20/solid';
 import { backToTop, spikeNote } from '../lib/footer';
+import { openShortcuts } from '../lib/shortcuts';
 
 const footerButton =
   'group inline-flex items-center gap-2 rounded-full border border-gray-300 dark:border-gray-600 px-3 py-1.5 font-medium text-gray-700 dark:text-gray-200 hover:border-accent-500 hover:text-accent-800 dark:hover:border-accent-400 dark:hover:text-accent-200 cursor-pointer';
@@ -22,6 +23,20 @@ export default function SiteFooter() {
         <div>
           <p>&copy; {new Date().getFullYear()} Christopher De Jesus. All rights reserved.</p>
           <p className="mt-1 text-xs">Built with React, TypeScript, and Tailwind CSS.</p>
+          <p className="mt-1 text-xs">
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={openShortcuts}
+              className="cursor-pointer rounded-sm text-gray-600 dark:text-gray-400 hover:text-accent-800 dark:hover:text-accent-200"
+            >
+              Press{' '}
+              <kbd className="rounded border border-b-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-1 font-mono text-[0.7rem] font-semibold text-gray-800 dark:text-gray-100">
+                ?
+              </kbd>{' '}
+              for keyboard shortcuts
+            </button>
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

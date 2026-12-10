@@ -1,6 +1,10 @@
 import { describe, expect, rstest, test } from '@rstest/core';
 import {
+  KONAMI_CODE,
+  SECRETS,
   SECRET_SEQUENCE,
+  createKeySequenceMatcher,
+  createSecretWatcher,
   createSequenceMatcher,
   greetConsole,
   isTypingTarget,
@@ -37,6 +41,51 @@ describe('createSequenceMatcher', () => {
     feed(matches, [...'spike']);
     expect(matches('e')).toBe(false);
     expect(feed(matches, [...'spike']).at(-1)).toBe(true);
+  });
+});
+
+describe('createKeySequenceMatcher', () => {
+  test('matches the Konami code on its last key only', () => {
+    const results = feed(createKeySequenceMatcher(KONAMI_CODE), [...KONAMI_CODE]);
+    expect(results.at(-1)).toBe(true);
+    expect(results.slice(0, -1).some(Boolean)).toBe(false);
+  });
+
+  test('ignores modifier keys and letter case', () => {
+    const keys = [...KONAMI_CODE.slice(0, 8), 'Shift', 'B', 'Shift', 'A'];
+    expect(feed(createKeySequenceMatcher(KONAMI_CODE), keys).at(-1)).toBe(true);
+  });
+
+  test('any other key breaks it, and it can start again at once', () => {
+    const matches = createKeySequenceMatcher(KONAMI_CODE);
+    expect(feed(matches, [...KONAMI_CODE.slice(0, 5), 'Enter', ...KONAMI_CODE.slice(5)]).some(Boolean)).toBe(false);
+    expect(feed(matches, ['ArrowUp', ...KONAMI_CODE]).at(-1)).toBe(true);
+  });
+
+  test('starts over after a match', () => {
+    const matches = createKeySequenceMatcher(KONAMI_CODE);
+    feed(matches, [...KONAMI_CODE]);
+    expect(matches('a')).toBe(false);
+    expect(feed(matches, [...KONAMI_CODE]).at(-1)).toBe(true);
+  });
+});
+
+describe('createSecretWatcher', () => {
+  test('names the secret the keys just completed', () => {
+    const watch = createSecretWatcher();
+    expect([...'spike'].map((key) => watch(key)).at(-1)).toBe('spike');
+    expect(KONAMI_CODE.map((key) => watch(key)).at(-1)).toBe('cascade');
+    expect([...'d20'].map((key) => watch(key)).at(-1)).toBe('d20');
+  });
+
+  test('answers null for ordinary typing', () => {
+    const watch = createSecretWatcher();
+    expect([...'hello there'].map((key) => watch(key)).every((secret) => secret === null)).toBe(true);
+  });
+
+  test('every secret has an id of its own', () => {
+    const ids = SECRETS.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 
