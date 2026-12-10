@@ -1,5 +1,5 @@
 import { expect, test, describe } from '@rstest/core';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import {
   createMemoryHistory,
   createRouter,
@@ -40,6 +40,21 @@ describe('Root layout', () => {
     const github = links.find((link) => link.getAttribute('href') === LINKS.github);
     expect(github).toBeDefined();
     expect(github).toHaveAccessibleDescription('Opens in a new tab');
+  });
+
+  test('g then a letter goes to that page', async () => {
+    renderRoute('/contact');
+    await screen.findByRole('heading', { name: /Get in Touch/ });
+    fireEvent.keyDown(document.body, { key: 'g' });
+    fireEvent.keyDown(document.body, { key: 's' });
+    expect(await screen.findByRole('heading', { level: 1, name: /Software/ })).toBeInTheDocument();
+  });
+
+  test('? opens the keyboard shortcuts on any page', async () => {
+    renderRoute('/contact');
+    await screen.findByRole('heading', { name: /Get in Touch/ });
+    fireEvent.keyDown(document.body, { key: '?' });
+    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
   });
 
   test('does not render a stale /favicon.png icon link', async () => {
