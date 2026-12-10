@@ -110,7 +110,16 @@ test.describe('page headers with motion', () => {
     test.skip(!isWide(page), 'the motif is only shown from the sm breakpoint');
     const turning = header.locator('[data-part="gear"], [data-part="servo-horn"]');
     await expect(turning).toHaveCount(3);
-    expect((await animationNames(header)).filter((name) => name === 'hero-turn')).toHaveLength(3);
+    // Read from the computed style rather than getAnimations(): hero-turn fills backwards only, so a
+    // turn that has already finished (page.goto waits for the load event) is no longer listed.
+    for (const part of await turning.all()) {
+      expect(
+        await part.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return [style.animationName, style.animationIterationCount];
+        }),
+      ).toEqual(['hero-turn', '1']);
+    }
     await settled(header);
     for (const part of await turning.all()) {
       expect(await part.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
