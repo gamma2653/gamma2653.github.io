@@ -14,6 +14,8 @@ I'm Christopher De Jesus, a Cornell University graduate with a background in Psy
 
 The landing page introduces my philosophy: understanding how we process information, perceive the present moment, and learn to live more fully. You'll find links to explore my three main areas of work.
 
+Behind the introduction runs a small network of spiking neurons, a nod to my computational-psychology work: neurons fire now and then and send spikes along their connections, and they wake up near your cursor or finger, when you tap, and as you scroll. It pauses when it is out of view or the tab is hidden, and with reduced motion turned on it shows a single still frame.
+
 ### Software Projects
 
 A collection of applications and tools I've built:
