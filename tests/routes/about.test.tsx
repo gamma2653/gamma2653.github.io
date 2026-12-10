@@ -59,6 +59,17 @@ describe('About Route (/about)', () => {
     expect(header).toContainElement(main.getByText(/early years in the Bronx/));
   });
 
+  test('separates the introduction from the numbered sections with the shared divider', async () => {
+    const { mainElement, main } = await renderAbout();
+    const dividers = mainElement.querySelectorAll('[data-part="section-divider"]');
+    expect(dividers).toHaveLength(1);
+    const header = main.getByRole('heading', { level: 1, name: 'About Me' }).closest('header') as HTMLElement;
+    expect(header.nextElementSibling).toBe(dividers[0]);
+    expect(dividers[0].nextElementSibling).toHaveAttribute('id', ABOUT_SECTIONS[0].id);
+    expect(dividers[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(dividers[0]).toHaveClass('print:hidden');
+  });
+
   test('numbers the sections in page order, each a region named by its heading', async () => {
     const { mainElement, main } = await renderAbout();
     const regions = Array.from(mainElement.querySelectorAll('section'));

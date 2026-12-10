@@ -12,7 +12,9 @@ const KB = 1024;
 // Budgets sit roughly 25% above the build at the time of writing.
 const BUDGETS = {
   initialJsGzip: 160 * KB, // scripts in index.html, gzipped
-  initialCssGzip: 12 * KB,
+  // Raised from 12 kB on 2026-12-10, when the build reached 12.1 kB with the
+  // project-card spotlight (#47).
+  initialCssGzip: 15 * KB,
   largestImage: 250 * KB,
   total: 1700 * KB, // everything but the recorded runs below
   // public/spikeserve/: recorded simulation results the SpikeServe page fetches

@@ -109,6 +109,21 @@ describe('ProjectCard', () => {
     expect(thumbnail.closest('.group')).not.toBeNull();
   });
 
+  test('carries the spotlight on its card surface', () => {
+    render(<ProjectCard project={base} />);
+    const light = screen.getByRole('article').querySelector('[data-part="card-spotlight"]') as HTMLElement;
+    expect(light).not.toBeNull();
+    expect(light).toHaveAttribute('aria-hidden', 'true');
+    expect(light.parentElement).toHaveClass('card-tilt', 'group');
+  });
+
+  test('keeps its meta line strong enough to read under the light', () => {
+    render(<ProjectCard project={base} />);
+    const meta = within(screen.getByRole('article')).getByText(/Sample Org/);
+    expect(meta).toHaveClass('text-gray-600', 'dark:text-gray-300');
+    expect(meta).not.toHaveClass('text-gray-500');
+  });
+
   test('draws the same art for the same project and different art for another', () => {
     const project = { ...base, images: undefined };
     const art = (rendered: ReturnType<typeof render>) =>

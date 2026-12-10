@@ -84,7 +84,7 @@ export default function AboutHeader({ places, children }: AboutHeaderProps) {
   const [ref, drawn] = useInView<HTMLElement>();
 
   return (
-    <header ref={ref} className="mb-12 sm:mb-16 print:hidden">
+    <header ref={ref} className="mb-4 sm:mb-6 print:hidden">
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0 max-w-prose">
           <ol

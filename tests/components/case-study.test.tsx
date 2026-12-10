@@ -75,6 +75,14 @@ describe('CaseStudyCard (full)', () => {
     expect(images.map((img) => img.getAttribute('src'))).toEqual(['/one.webp', '/two.webp']);
   });
 
+  test('carries the spotlight on its card surface', () => {
+    render(<CaseStudyCard study={study} />);
+    const light = screen.getByRole('article').querySelector('[data-part="card-spotlight"]') as HTMLElement;
+    expect(light).not.toBeNull();
+    expect(light).toHaveAttribute('aria-hidden', 'true');
+    expect(light.parentElement).toHaveClass('card-tilt');
+  });
+
   test('renders no collage without images', () => {
     render(<CaseStudyCard study={{ ...study, images: undefined }} />);
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -118,6 +126,12 @@ describe('CaseStudyCard (compact)', () => {
     const list = await screen.findByRole('list', { name: 'Technologies' });
     const items = within(list).getAllByRole('listitem');
     expect(items.map((item) => item.textContent)).toEqual(study.tags.slice(0, 4));
+  });
+
+  test('has no spotlight in its compact form (home page)', async () => {
+    renderWithRouter(<CaseStudyCard study={study} variant="compact" />);
+    const card = await screen.findByRole('article');
+    expect(card.querySelector('[data-part="card-spotlight"]')).toBeNull();
   });
 
   test('links to the category route', async () => {

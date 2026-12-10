@@ -7,11 +7,13 @@ import {
   MAX_NODES,
   MAX_SPIKES,
   MAX_STEP_MS,
+  MAX_VOLLEY,
   NODE_SPACING,
   POINTER_PUSH,
   REFRACTORY_MS,
   SPIKE_SPEED,
   STILL_SPIKE_PROGRESS,
+  VOLLEY_LIFT,
   anchorOf,
   createField,
   createRandom,
@@ -23,6 +25,8 @@ import {
   stillFrame,
   step,
   stimulate,
+  volley,
+  volleySize,
   type Field,
 } from '../../src/lib/neural-field';
 
@@ -288,5 +292,51 @@ describe('stillFrame', () => {
     const field = createField(0, 0, 1);
     expect(() => stillFrame(field)).not.toThrow();
     expect(field.spikes).toEqual([]);
+  });
+});
+
+describe('volley', () => {
+  test('its size grows with the strength, from one neuron to MAX_VOLLEY', () => {
+    expect(volleySize(0)).toBe(1);
+    expect(volleySize(0.5)).toBe(1 + Math.round((MAX_VOLLEY - 1) / 2));
+    expect(volleySize(1)).toBe(MAX_VOLLEY);
+    expect(volleySize(7)).toBe(MAX_VOLLEY);
+    expect(volleySize(-1)).toBe(1);
+    expect(volleySize(Number.NaN)).toBe(1);
+  });
+
+  test('fires that many of the lowest neurons and lifts the rest', () => {
+    const field = createField(600, 400, 7);
+    field.neurons.forEach((neuron) => (neuron.v = 0.1));
+    const fired = volley(field, 2);
+    expect(fired).toHaveLength(2);
+    expect(new Set(fired).size).toBe(2);
+    const byHeight = field.neurons.map((neuron) => neuron.y).sort((p, q) => q - p);
+    for (const index of fired) {
+      expect(field.neurons[index].y).toBeGreaterThanOrEqual(byHeight[5]);
+      expect(field.neurons[index].glow).toBe(1);
+      expect(field.neurons[index].refractory).toBe(REFRACTORY_MS);
+    }
+    field.neurons.forEach((neuron, index) => {
+      if (!fired.includes(index)) expect(neuron.v).toBeCloseTo(0.1 + VOLLEY_LIFT);
+    });
+    expect(field.spikes.length).toBe(fired.reduce((total, index) => total + field.links[index].length, 0));
+  });
+
+  test('never fires more than MAX_VOLLEY, a refractory neuron, or anything for no count', () => {
+    const field = createField(600, 400, 7);
+    expect(volley(field, 99)).toHaveLength(MAX_VOLLEY);
+    const resting = createField(600, 400, 7);
+    expect(volley(resting, 0)).toEqual([]);
+    expect(volley(resting, Number.NaN)).toEqual([]);
+    expect(resting.spikes).toHaveLength(0);
+    const tired = twoNeurons();
+    tired.neurons[0].refractory = 100;
+    expect(volley(tired, 2)).toEqual([1]);
+    expect(volley(createField(0, 0, 7), 2)).toEqual([]);
+  });
+
+  test('is the same volley for the same seed', () => {
+    expect(volley(createField(600, 400, 7), 3)).toEqual(volley(createField(600, 400, 7), 3));
   });
 });

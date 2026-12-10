@@ -82,6 +82,10 @@ export const EASE_MS = 160;
 export const STIMULUS_REACH = 120;
 /** Most potential one call to `excite` adds. */
 export const MAX_EXCITE = 0.3;
+/** Most neurons one volley from the footer fires. */
+export const MAX_VOLLEY = 4;
+/** Potential a volley adds to every neuron it does not fire, so the burst spreads. */
+export const VOLLEY_LIFT = 0.2;
 /** Longest step taken at once, so a stalled tab never jumps. */
 export const MAX_STEP_MS = 64;
 
@@ -214,6 +218,37 @@ export function excite(field: Field, amount: number): void {
   for (const neuron of field.neurons) {
     if (neuron.refractory <= 0) neuron.v += lift;
   }
+}
+
+/** How many neurons a volley of this strength (0 to 1) fires: one, up to MAX_VOLLEY. */
+export function volleySize(strength: number): number {
+  const share = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
+  return 1 + Math.round(share * (MAX_VOLLEY - 1));
+}
+
+/**
+ * A volley arriving from below the field (the footer's neuron sends one per
+ * spike): fires up to `count` of the lowest neurons that can fire, chosen at
+ * random among the lowest few so volleys differ, and lifts the rest a little.
+ * Returns the indices fired.
+ */
+export function volley(field: Field, count: number): number[] {
+  const wanted = Math.min(MAX_VOLLEY, Math.floor(count));
+  if (!(wanted > 0)) return [];
+  const lowest = field.neurons
+    .map((neuron, index) => ({ index, y: neuron.y, ready: neuron.refractory <= 0 }))
+    .filter(({ ready }) => ready)
+    .sort((p, q) => q.y - p.y)
+    .slice(0, wanted * 3)
+    .map(({ index }) => index);
+  const fired: number[] = [];
+  while (fired.length < wanted && lowest.length > 0) {
+    const [index] = lowest.splice(Math.floor(field.random() * lowest.length), 1);
+    fired.push(index);
+  }
+  excite(field, VOLLEY_LIFT);
+  for (const index of fired) fire(field, index);
+  return fired;
 }
 
 /**
