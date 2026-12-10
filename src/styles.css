@@ -75,9 +75,6 @@
   --animate-terminal-flash: terminal-flash 700ms ease-out both;
   /* Contact synapse (src/routes/contact.tsx): transmitter crosses the cleft three times and rests where it lands. */
   --animate-transmit: transmit 1800ms ease-in-out 3 both;
-  /* Not-found neuron (src/components/not-found.tsx): a pulse runs to the cut and sparks there three times. */
-  --animate-axon-pulse: axon-pulse 1600ms ease-in 3 both;
-  --animate-spark: spark 1600ms ease-out 3 both;
 
   @keyframes spike-travel {
     from {
@@ -117,31 +114,6 @@
     100% {
       transform: none;
       opacity: 1;
-    }
-  }
-
-  @keyframes axon-pulse {
-    from {
-      stroke-dashoffset: 0.15;
-    }
-    to {
-      stroke-dashoffset: -1;
-    }
-  }
-
-  @keyframes spark {
-    0%,
-    80% {
-      transform: scale(1);
-      opacity: 0.6;
-    }
-    88% {
-      transform: scale(1.6);
-      opacity: 1;
-    }
-    100% {
-      transform: scale(1);
-      opacity: 0.6;
     }
   }
 }
