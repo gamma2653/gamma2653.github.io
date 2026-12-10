@@ -28,6 +28,15 @@ async function renderHome() {
   return { ...view, mainElement, main: within(mainElement) };
 }
 
+/** Shades of the accent backgrounds an element takes on hover, in either theme (`hover:bg-accent-800`, `dark:hover:bg-accent-600`). */
+function hoverAccentShades(element: Element): number[] {
+  return (element.getAttribute('class') ?? '')
+    .split(/\s+/)
+    .map((name) => /(?:^|:)hover:bg-accent-(\d+)$/.exec(name)?.[1])
+    .filter((shade): shade is string => shade !== undefined)
+    .map(Number);
+}
+
 /** The <section> labelled by the heading with this name. */
 function sectionOf(main: ReturnType<typeof within>, name: string) {
   return within(main.getByRole('region', { name }));
@@ -74,6 +83,16 @@ describe('Index Route (/)', () => {
       'href',
       'https://www.linkedin.com/in/cdejesus26/',
     );
+  });
+
+  test('the Projects button keeps its white text readable on hover in both themes', async () => {
+    const { main } = await renderHome();
+    const projects = sectionOf(main, 'Christopher De Jesus').getByRole('link', { name: 'Projects' });
+    expect(projects).toHaveClass('text-white');
+    // White on accent-600 is about 3.7:1, under AA; accent-700 and darker pass.
+    const shades = hoverAccentShades(projects);
+    expect(shades.length).toBeGreaterThan(0);
+    for (const shade of shades) expect(shade).toBeGreaterThanOrEqual(700);
   });
 
   test('the hero photo loads eagerly with explicit dimensions', async () => {
