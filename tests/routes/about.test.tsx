@@ -222,6 +222,16 @@ describe('About Route (/about)', () => {
     expect(print).toHaveBeenCalledTimes(1);
   });
 
+  test('the print button keeps its white text readable on hover in both themes', async () => {
+    const { main } = await renderAbout();
+    const print = main.getByRole('button', { name: 'Print / save resume as PDF' });
+    expect(print).toHaveClass('text-white');
+    // White on accent-600 is about 3.7:1, under AA; accent-700 and darker pass.
+    const shades = hoverAccentShades(print);
+    expect(shades.length).toBeGreaterThan(0);
+    for (const shade of shades) expect(shade).toBeGreaterThanOrEqual(700);
+  });
+
   test('only the resume region prints, under a header of public URLs', async () => {
     const { mainElement, main } = await renderAbout();
     const resume = mainElement.querySelector('#resume') as HTMLElement;
