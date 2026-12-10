@@ -180,6 +180,7 @@ Key routes:
 - When adding a route, add it to `PAGES` in `e2e/pages.ts` and to the `url` list in `lighthouserc.json`
 - `e2e/touches.e2e.ts` covers the site-wide touches (not-found way back, theme switch, route changes, easter egg) with and without reduced motion
 - `e2e/footer.e2e.ts` covers the footer's spike counter and Back to top
+- `e2e/nav.e2e.ts` covers the nav: bar and menu links, the reading progress bar, and that only the current page's active bar carries the `nav-active` view-transition name
 
 ## Continuous Integration
 

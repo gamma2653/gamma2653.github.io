@@ -26,31 +26,31 @@ export default function ExperienceList({ roles }: ExperienceListProps) {
         const last = index === roles.length - 1;
         return (
           <TimelineEntry key={`${role.title}-${role.company}`} last={last} className={last ? undefined : 'pb-3'}>
-          <article className="print:break-inside-avoid">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <h4 className="font-bold">
-                <em>{role.title}</em>
-                {note && <em className="font-normal"> ({note})</em>}
-                {', '}
-                {role.url ? (
-                  <a href={role.url} {...externalLink}>
-                    {role.company}
-                  </a>
-                ) : (
-                  role.company
-                )}
-                {role.location && <>, {role.location}</>}
-              </h4>
-              {dates && <p className="font-bold">{dates}</p>}
-            </div>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5">
-              {role.highlights.map((highlight) => (
-                <li key={highlight}>
-                  <Emphasis text={highlight} />
-                </li>
-              ))}
-            </ul>
-          </article>
+            <article className="print:break-inside-avoid">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h4 className="font-bold">
+                  <em>{role.title}</em>
+                  {note && <em className="font-normal"> ({note})</em>}
+                  {', '}
+                  {role.url ? (
+                    <a href={role.url} {...externalLink}>
+                      {role.company}
+                    </a>
+                  ) : (
+                    role.company
+                  )}
+                  {role.location && <>, {role.location}</>}
+                </h4>
+                {dates && <p className="font-bold">{dates}</p>}
+              </div>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {role.highlights.map((highlight) => (
+                  <li key={highlight}>
+                    <Emphasis text={highlight} />
+                  </li>
+                ))}
+              </ul>
+            </article>
           </TimelineEntry>
         );
       })}

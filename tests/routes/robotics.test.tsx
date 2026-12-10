@@ -94,4 +94,14 @@ describe('Robotics Route (/robotics)', () => {
       main.getByText('Disclaimer: This website and its content are not endorsed by nor affiliated with aRoboticsCompany.'),
     ).toBeInTheDocument();
   });
+
+  test('separates its sections with the shared divider', async () => {
+    const main = await renderMain('/robotics');
+    const dividers = screen.getByRole('main').querySelectorAll('[data-part="section-divider"]');
+    expect(dividers).toHaveLength(2);
+    for (const divider of dividers) {
+      expect(divider).toHaveAttribute('aria-hidden', 'true');
+    }
+    expect(dividers[1].nextElementSibling).toBe(main.getByRole('heading', { level: 2, name: 'More projects' }));
+  });
 });

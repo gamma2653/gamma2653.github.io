@@ -50,6 +50,32 @@ test.describe('navigation', () => {
     await expect(progress).toHaveAttribute('data-progress', '1.00');
   });
 
+  test('only the current page\'s active bar carries the view-transition name', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the horizontal bar is hidden below md');
+    await page.goto(url('/robotics'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Robotics' })).toBeVisible();
+    const supported = await page.evaluate(() => CSS.supports('view-transition-name', 'none'));
+    test.skip(!supported, 'this browser has no View Transitions');
+
+    // A duplicate name would make the browser skip the whole route transition.
+    const nav = page.getByRole('navigation', { name: 'Main' });
+    const named = async () =>
+      (
+        await nav
+          .locator('[data-part="active-bar"]')
+          .evaluateAll((bars) => bars.map((bar) => getComputedStyle(bar).getPropertyValue('view-transition-name')))
+      ).filter((name) => name === 'nav-active');
+    expect(await named()).toHaveLength(1);
+    await expect(nav.getByRole('button', { name: 'Projects' }).locator('[data-part="active-bar"]')).toHaveCSS(
+      'view-transition-name',
+      'nav-active',
+    );
+
+    await nav.getByRole('link', { name: 'Christopher De Jesus' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect.poll(named).toHaveLength(0);
+  });
+
   test('the nav stays in view while scrolling', async ({ page }) => {
     await page.goto(url('/software'));
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
