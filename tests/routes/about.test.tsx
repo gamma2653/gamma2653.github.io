@@ -108,7 +108,8 @@ describe('About Route (/about)', () => {
 
   test('has no mis-decoded characters, and keeps its em dashes and resume separators', async () => {
     const { mainElement, main } = await renderAbout();
-    // UTF-8 read as code page 437: an em dash becomes "╬ô├ç├╢", the diamond "╬ô┬╝├æ".
+    // UTF-8 read as code page 437 turns an em dash (U+2014) into U+0393 U+00C7 U+00F6
+    // and the diamond (U+2B25) into U+0393 U+00BC U+00D1. Written as escapes so no editor can mangle them.
     expect(mainElement.textContent).not.toMatch(/╬ô├ç|╬ô┬╝/);
     expect(main.getByText(/how things workΓÇöparticularly/)).toBeInTheDocument();
     expect(main.getByTestId('resume-header')).toHaveTextContent('Γ¼Ñ');
@@ -144,11 +145,11 @@ describe('About Route (/about)', () => {
     for (const company of ['Tagup', 'Saga Healthcare Co']) {
       const entry = entryFor(company);
       expect(entry).toBeDefined();
-      expect(entry).toHaveTextContent('Mar 2026 – Present');
+      expect(entry).toHaveTextContent('Mar 2026 ΓÇô Present');
     }
     expect(entryFor('Saga Healthcare Co')).toHaveTextContent('(Part-time)');
     expect(entryFor('Tompkins Consolidated Area Transit')).toHaveTextContent('(Contract)');
-    expect(entryFor('aRoboticsCompany')).toHaveTextContent('Sept 2023 – June 2025');
+    expect(entryFor('aRoboticsCompany')).toHaveTextContent('Sept 2023 ΓÇô June 2025');
     expect(entryFor('Tagup')).toHaveTextContent(/Contributed to the agent harness and tool-calling layer for Argus/);
 
     // Four roles and two projects, as on the resume document.
