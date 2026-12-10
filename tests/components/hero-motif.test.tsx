@@ -119,6 +119,17 @@ describe('HeroMotif', () => {
     expect(svg.querySelector('[data-part="servo-horn"]')).toHaveClass('motion-safe:animate-hero-turn');
   });
 
+  test('gears: both start turning together, so they stay meshed', () => {
+    globals.IntersectionObserver = undefined;
+    const svg = renderMotif('gears');
+    const delays = Array.from(svg.querySelectorAll<SVGGElement>('[data-part="gear"]')).map(
+      (gear) => gear.style.animationDelay,
+    );
+    expect(delays).toHaveLength(GEARS.length);
+    expect(delays[0]).not.toBe('');
+    expect(new Set(delays).size).toBe(1);
+  });
+
   test('raster: one tick per generated spike, the burst column in the strong tone', () => {
     globals.IntersectionObserver = undefined;
     const svg = renderMotif('raster');

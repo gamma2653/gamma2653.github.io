@@ -2,9 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { url } from './pages';
 
-// Page hero touches (src/components/page-header.tsx, hero-motif.tsx): every
-// page header but Home's rises in, and the project pages draw a line-art
-// motif beside the heading. All of it is decorative and motion-safe.
+// Page hero touches (src/components/page-header.tsx, hero-motif.tsx): the
+// About, Contact and project page headers rise in (Home has its own entrance),
+// and the project pages draw a line-art motif beside the heading. All of it
+// is decorative and motion-safe.
 
 const MOTIFS = [
   { path: '/software', motif: 'circuit' },

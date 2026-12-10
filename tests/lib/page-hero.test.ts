@@ -163,6 +163,16 @@ describe('gears motif', () => {
     expect(distance).toBe(large.root + small.outer);
   });
 
+  test('a tooth of the large gear sits in a gap of the small gear on the line between them', () => {
+    // Where `angle` falls on a gear, in pitches past its nearest tooth centre (0 is a tooth, 0.5 a gap).
+    const pitchOffset = (gear: typeof large, angle: number) =>
+      ((((angle - gear.phase) / (360 / gear.teeth)) % 1) + 1) % 1;
+    expect(small.cy).toBe(large.cy);
+    expect(small.cx).toBeGreaterThan(large.cx);
+    expect(pitchOffset(large, 0)).toBe(0);
+    expect(pitchOffset(small, 180)).toBe(0.5);
+  });
+
   test('they turn in opposite directions, in the inverse ratio of their teeth', () => {
     expect(large.turn * large.teeth + small.turn * small.teeth).toBe(0);
     expect(Math.sign(large.turn)).toBe(-Math.sign(small.turn));
