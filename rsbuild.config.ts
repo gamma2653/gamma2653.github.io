@@ -3,6 +3,15 @@ import { pluginReact } from '@rsbuild/plugin-react';
 import { tanstackRouter } from '@tanstack/router-plugin/rspack';
 import { SITE } from './src/lib/site';
 
+// A pull request preview is the same site served from a folder of the live one
+// (https://gamma2653.github.io/pr-preview/pr-12/). CI sets PREVIEW_BASE to that
+// folder's path; the build then takes its assets from there, goes to
+// dist-preview/ and asks search engines not to index it. Unset, nothing changes.
+const previewBase = process.env.PREVIEW_BASE || '';
+if (previewBase && !/^\/[\w/-]+\/$/.test(previewBase)) {
+  throw new Error(`PREVIEW_BASE must look like /pr-preview/pr-12/, got ${JSON.stringify(previewBase)}`);
+}
+
 // Docs: https://rsbuild.rs/config/
 export default defineConfig({
   plugins: [pluginReact()],
@@ -47,9 +56,8 @@ export default defineConfig({
       { tag: 'meta', attrs: { property: 'og:description', content: SITE.description }, head: true },
       { tag: 'meta', attrs: { property: 'og:url', content: SITE.url }, head: true },
       { tag: 'meta', attrs: { property: 'og:image', content: SITE.ogImage }, head: true },
+      ...(previewBase ? [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' }, head: true }] : []),
     ],
   },
-  // output: {
-  //   distPath: 'docs'
-  // }
+  ...(previewBase ? { output: { assetPrefix: previewBase, distPath: { root: 'dist-preview' } } } : {}),
 });
