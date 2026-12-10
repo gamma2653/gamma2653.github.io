@@ -1,6 +1,7 @@
 node_modules
 .DS_Store
 dist
+dist-preview
 dist-ssr
 *.local
 count.txt

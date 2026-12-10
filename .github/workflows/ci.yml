@@ -64,6 +64,21 @@ jobs:
           path: dist
           if-no-files-found: error
           retention-days: 7
+      # The same site built to be served from /pr-preview/pr-<number>/ of the
+      # live one. Nothing is published here: the deploy workflow (static.yml)
+      # picks this artifact up once this run has finished.
+      - name: Build the pull request preview
+        if: github.event_name == 'pull_request'
+        run: npm run build
+        env:
+          PREVIEW_BASE: /pr-preview/pr-${{ github.event.pull_request.number }}/
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: preview-pr-${{ github.event.pull_request.number }}
+          path: dist-preview
+          if-no-files-found: error
+          retention-days: 30
 
   e2e:
     name: End-to-end (${{ matrix.project }})
