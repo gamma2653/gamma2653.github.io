@@ -1,5 +1,5 @@
 import { expect, test, describe } from '@rstest/core';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import {
   createMemoryHistory,
   createRouter,
@@ -88,10 +88,40 @@ describe('Contact Route (/contact)', () => {
     expect(heading).toHaveClass(HERO_ENTER);
     const header = heading.closest('header') as HTMLElement;
     const entering = Array.from(header.querySelectorAll<HTMLElement | SVGElement>('[class*="animate-hero-in"]'));
-    expect(entering.map((element) => element.tagName.toLowerCase())).toEqual(['p', 'h1', 'div', 'svg']);
+    expect(entering.map((element) => element.tagName.toLowerCase())).toEqual(['p', 'h1', 'div', 'div']);
+    // The last step carries the synapse with its button.
+    expect(entering[3].querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(entering[3] as HTMLElement).getByRole('button', { name: 'Send a spike' })).toBeInTheDocument();
     expect(entering.map((element) => element.style.animationDelay)).toEqual(
       [0, 1, 2, 3].map((step) => `${step * HERO_STAGGER_MS}ms`),
     );
+  });
+
+  test('Send a spike sends one across the synapse and counts it in a status line', async () => {
+    renderRoute('/contact');
+    await screen.findByRole('heading', { name: /Get in Touch/ });
+    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+    const button = within(header).getByRole('button', { name: 'Send a spike' });
+    const status = within(header).getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    expect(header.querySelector('[data-part="synapse-spike"]')).toBeNull();
+
+    fireEvent.click(button);
+    expect(status).toHaveTextContent('1 spike crossed from you to me.');
+    const spike = header.querySelector('[data-part="synapse-spike"]');
+    // Invisible at rest, so under reduced motion (and after it has run) nothing is left on the axon.
+    expect(spike).toHaveClass('opacity-0', 'motion-safe:animate-synapse-spike');
+    const transmitters = header.querySelectorAll('[data-part="transmitter"]');
+    expect(transmitters).toHaveLength(3);
+    for (const dot of transmitters) expect(dot).toHaveClass('motion-safe:animate-transmit-once');
+
+    fireEvent.click(button);
+    expect(status).toHaveTextContent('2 spikes crossed from you to me.');
+    // Every animation is still motion-safe after sending.
+    for (const element of header.querySelectorAll('[class*="animate-"]')) {
+      const names = (element.getAttribute('class') ?? '').split(' ').filter((name) => name.includes('animate-'));
+      for (const name of names) expect(name.startsWith('motion-safe:')).toBe(true);
+    }
   });
 
   test('separates the channels from the closing line with the shared divider', async () => {
