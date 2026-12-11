@@ -331,10 +331,10 @@ describe('SiteFooter', () => {
     test('a close asked for while the view sweeps in still closes it', async () => {
       const { footer } = renderFooter();
       // Opened and closed in one task: the close comes before the sweep in can have ended.
-      act(() => {
-        fireEvent.click(focusButton());
-        fireEvent.click(screen.getByRole('button', { name: 'Show the page' }));
-      });
+      // Not inside one outer act(): React would hold back the open until it ended, so the
+      // view (and its "Show the page") would not be rendered yet for the second click.
+      fireEvent.click(focusButton());
+      fireEvent.click(screen.getByRole('button', { name: 'Show the page' }));
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
       await waitFor(() => expect(footer.getByRole('button', { name: 'Stimulate the neuron' })).toBeInTheDocument());
       expect(focusButton()).toHaveFocus();
