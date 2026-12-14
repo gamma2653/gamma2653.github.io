@@ -146,7 +146,8 @@ function RouteComponent() {
           style={heroStep(3)}
         >
           <Synapse sent={sent} className="h-auto w-full" />
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          {/* The status line has a row of its own, reserved while empty, so a press never moves the button. */}
+          <div className="flex flex-col items-center gap-2">
             <button
               type="button"
               onClick={() => setSent((count) => count + 1)}
@@ -154,7 +155,7 @@ function RouteComponent() {
             >
               Send a spike
             </button>
-            <p role="status" className="min-h-5 text-sm text-gray-600 dark:text-gray-300">
+            <p role="status" className="min-h-5 text-center text-sm text-gray-600 dark:text-gray-300">
               {sent > 0 && <span key={sent}>{sentNote(sent)}</span>}
             </p>
           </div>

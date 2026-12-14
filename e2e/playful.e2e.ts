@@ -112,8 +112,20 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       const header = page.locator('main header');
       const button = header.getByRole('button', { name: 'Send a spike' });
       await expect(button).toBeVisible();
+      // A late font swap would change the header's height by itself.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      // Neither number is affected by the entrance, which only moves the button vertically with a transform.
+      const layout = async () => ({
+        buttonX: Math.round((await button.boundingBox())?.x ?? -1),
+        headerHeight: await header.evaluate((element) => (element as HTMLElement).offsetHeight),
+      });
+      const before = await layout();
       await button.click();
       await expect(header.getByRole('status')).toHaveText('1 spike crossed from you to me.');
+      // The line appearing moves neither the button under the pointer nor the page below.
+      expect(await layout()).toEqual(before);
       // One-off animations drop out of getAnimations() once finished, so check the computed name.
       const spike = header.locator('[data-part="synapse-spike"]');
       await expect(spike).toHaveCSS('animation-name', reducedMotion === 'reduce' ? 'none' : 'synapse-spike');
