@@ -223,7 +223,7 @@ Key routes:
 
 ## Important Notes
 
-- The README.md contains generic TanStack template documentation and doesn't fully reflect the actual project setup
+- README.md describes the site for its visitors, page by page; update it when what a page contains changes
 - AGENTS.md already exists with basic command documentation
 - The project is **not** using Vite - it uses Rsbuild/Rspack
 - The project is **not** using Vitest - it uses Rstest
