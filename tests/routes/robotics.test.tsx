@@ -90,12 +90,14 @@ describe('Robotics Route (/robotics)', () => {
 
   test('renders the aRoboticsCompany block with its logo, link and disclaimer', async () => {
     const main = await renderMain('/robotics');
-    expect(main.getByRole('heading', { level: 2, name: 'aRoboticsCompany' })).toBeInTheDocument();
-    expect(main.getByAltText('aRoboticsCompany logo')).toHaveAttribute('loading', 'lazy');
-    expect(main.getByRole('link', { name: /aRoboticsCompany/ })).toHaveAttribute(
-      'href',
-      'https://arcinc.com',
-    );
+    const heading = main.getByRole('heading', { level: 2, name: 'aRoboticsCompany' });
+    // The link reads the company's name once: the logo beside the heading is decorative.
+    const link = main.getByRole('link', { name: 'aRoboticsCompany' });
+    expect(link).toHaveAttribute('href', 'https://arcinc.com');
+    expect(link).toContainElement(heading);
+    const logo = link.querySelector('img');
+    expect(logo).toHaveAttribute('alt', '');
+    expect(logo).toHaveAttribute('loading', 'lazy');
     expect(main.getByText('Focus: Civil Inspection Robotics')).toBeInTheDocument();
     expect(main.getByText(/CAN bus communication systems/)).toBeInTheDocument();
     expect(

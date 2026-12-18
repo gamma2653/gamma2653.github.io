@@ -12,7 +12,7 @@ I'm Christopher De Jesus, a Cornell University graduate with a background in Psy
 
 ### Home
 
-The landing page introduces my philosophy: understanding how we process information, perceive the present moment, and learn to live more fully. You'll find links to explore my three main areas of work.
+The landing page introduces me in a line, with links to my projects, the contact page, my resume and my profiles, then features three case studies and links to my three main areas of work.
 
 Behind the introduction runs a small network of spiking neurons, a nod to my computational-psychology work: neurons fire now and then and send spikes along their connections, and they wake up near your cursor or finger, when you tap, and as you scroll. It pauses when it is out of view or the tab is hidden, and with reduced motion turned on it shows a single still frame.
 
@@ -49,7 +49,7 @@ Research projects exploring cognition and development:
 
 ### About Me
 
-Learn about my journey from the Bronx to Cornell University, my education, professional experience, technical skills, and interests beyond code including hiking, sound design, music, and tabletop games.
+Learn why I study minds and machines together, my journey from the Bronx to Cornell University, my resume (experience, projects, education and skills, printable on one page), and interests beyond code including hiking, sound design, music, and tabletop games.
 
 ### Contact
 

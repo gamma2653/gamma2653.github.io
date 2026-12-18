@@ -15,7 +15,7 @@ export default function PrintResumeButton({ className }: PrintResumeButtonProps)
       onClick={() => window.print()}
       className={clsx(
         'print:hidden inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium cursor-pointer',
-        'bg-accent-700 text-white hover:bg-accent-800 dark:hover:bg-accent-600 transition-colors shadow-sm',
+        'bg-accent-700 text-white hover:bg-accent-800 transition-colors shadow-sm',
         className,
       )}
     >

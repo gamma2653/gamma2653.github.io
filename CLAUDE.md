@@ -127,7 +127,7 @@ Key routes:
 - Icons from Heroicons
 
 **Theme tokens** (defined in `src/styles.css`):
-- `accent-50` .. `accent-950` - the accent colour scale (Tailwind's teal). Use it for links, buttons and highlights (`text-accent-*`, `bg-accent-*`, `border-accent-*`, `ring-accent-*`). Do not use `blue-*` or `purple-*`.
+- `accent-50` .. `accent-950` - the accent colour scale (Tailwind's teal). Use it for links, buttons and highlights (`text-accent-*`, `bg-accent-*`, `border-accent-*`, `ring-accent-*`). Do not use `blue-*` or `purple-*`. White text sits on `accent-700` or darker, hover included and in both themes: white on `accent-600` is about 3.7:1, under AA (the route tests check the white-on-teal buttons).
 - `gray-50` .. `gray-950` - re-tinted with Tailwind's slate values, so every `gray-*` utility is a cool neutral
 - `font-display` - Space Grotesk Variable, self-hosted through `@fontsource-variable/space-grotesk` (no third-party font requests). Applied to `h1`-`h3` by the base layer.
 - `animate-page-in` - short fade/slide used by `Page` as the route transition
@@ -227,7 +227,7 @@ Key routes:
 
 ## Important Notes
 
-- The README.md contains generic TanStack template documentation and doesn't fully reflect the actual project setup
+- README.md describes the site for its visitors, page by page; update it when what a page contains changes
 - AGENTS.md already exists with basic command documentation
 - The project is **not** using Vite - it uses Rsbuild/Rspack
 - The project is **not** using Vitest - it uses Rstest

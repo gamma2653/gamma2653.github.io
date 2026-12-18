@@ -35,7 +35,8 @@ function RouteComponent() {
 
       <Card as="section" className="max-w-3xl">
         <a href="https://arcinc.com" {...externalLink} className="no-underline">
-          <img src={aroboLogo} alt="aRoboticsCompany logo" loading="lazy" decoding="async" className="mb-4 h-24 sm:h-32 object-contain" />
+          {/* The company's name is the heading right below, inside the same link: the logo is decorative, so the link reads the name once. */}
+          <img src={aroboLogo} alt="" loading="lazy" decoding="async" className="mb-4 h-24 sm:h-32 object-contain" />
           <h2 className="font-display text-xl sm:text-2xl font-bold">aRoboticsCompany</h2>
         </a>
         <p className="text-xs sm:text-sm font-semibold mb-2">Focus: Civil Inspection Robotics</p>
