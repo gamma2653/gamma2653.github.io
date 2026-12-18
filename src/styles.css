@@ -77,6 +77,24 @@
   --animate-terminal-flash: terminal-flash 700ms ease-out both;
   /* Contact synapse (src/routes/contact.tsx): transmitter crosses the cleft three times and rests where it lands. */
   --animate-transmit: transmit 1800ms ease-in-out 3 both;
+  /* "Send a spike" on the contact synapse: one spike runs down the axon into the bouton (SPIKE_ARRIVES_MS in
+     src/routes/contact.tsx matches), then the transmitter crosses once. One-offs: fill backwards, so they end at rest. */
+  --animate-synapse-spike: synapse-spike 450ms ease-in backwards;
+  --animate-transmit-once: transmit 900ms ease-in-out backwards;
+
+  @keyframes synapse-spike {
+    from {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    80% {
+      opacity: 1;
+    }
+    to {
+      transform: translateX(96px);
+      opacity: 0;
+    }
+  }
 
   @keyframes spike-travel {
     from {

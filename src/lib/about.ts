@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { prefersReducedMotion } from './motion';
 
 /**
  * The About page's numbered sections, in page order. A section's element id is
@@ -49,11 +50,6 @@ export function drawIn(drawn: boolean): string {
     '[stroke-dasharray:1] motion-safe:transition-[stroke-dashoffset] motion-safe:duration-1000 motion-safe:ease-out',
     drawn ? '[stroke-dashoffset:0]' : 'motion-safe:[stroke-dashoffset:1]',
   );
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return true;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
 /**

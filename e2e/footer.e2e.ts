@@ -174,9 +174,12 @@ test.describe('footer', () => {
         await page.getByRole('button', { name: 'Focus on the network' }).click();
         const { dialog, button } = view(page);
         await expect(button).toBeFocused();
+        // Let the view finish sweeping in, as the other tests with motion do, so Escape closes it and does not reverse the sweep part-way.
+        await expect(page.locator('[data-part="network-focus"]')).toHaveCSS('clip-path', 'inset(0px)');
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
         await expect(neuron(page).button).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Focus on the network' })).toBeFocused();
       });
 
       test('on the home page the hero network keeps its own activity', async ({ page }) => {

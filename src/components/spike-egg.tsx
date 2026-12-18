@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { XMarkIcon } from '@heroicons/react/20/solid';
 import { describeRoll, rollD20 } from '../lib/about';
 import {
@@ -7,8 +7,10 @@ import {
   createSecretWatcher,
   isInDialog,
   isTypingTarget,
+  sendCascadeVolleys,
   type SecretId,
 } from '../lib/easter-egg';
+import { MAIN_CONTENT_ID } from '../lib/main-content';
 import { D20Die } from './d20-roller';
 
 type SpikeEggProps = {
@@ -24,6 +26,8 @@ type Fired = {
   count: number;
   /** The roll, for the d20 secret. */
   roll: number;
+  /** For the cascade: a network on the page (the home hero's) took its volleys. */
+  reached: boolean;
 };
 
 // The cascade's spokes, radiating from the centre of a 200x200 view box.
@@ -41,7 +45,7 @@ const SPOKES = Array.from({ length: SPOKE_COUNT }, (_, index) => {
 
 const iconClass = 'mt-1 shrink-0 text-accent-600 dark:text-accent-400';
 
-function toastFor({ secret, count, roll }: Fired): { icon: ReactNode; title: string; body: string } {
+function toastFor({ secret, count, roll, reached }: Fired): { icon: ReactNode; title: string; body: string } {
   if (secret === 'cascade') {
     return {
       icon: (
@@ -57,7 +61,9 @@ function toastFor({ secret, count, roll }: Fired): { icon: ReactNode; title: str
         </svg>
       ),
       title: count > 1 ? `Cascade #${count}!` : 'Cascade!',
-      body: 'Up, up, down, down, left, right, left, right, B, A: every neuron fired at once.',
+      body: reached
+        ? 'Up, up, down, down, left, right, left, right, B, A: every neuron fired at once, and the network behind the hero caught the wave.'
+        : 'Up, up, down, down, left, right, left, right, B, A: every neuron fired at once.',
     };
   }
   if (secret === 'd20') {
@@ -94,8 +100,11 @@ function toastFor({ secret, count, roll }: Fired): { icon: ReactNode; title: str
 /**
  * The easter eggs: typing a secret outside a field or dialog shows a toast. `spike` fires
  * an "action potential", the Konami code sets off a cascade (a teal burst over
- * the page, drawn only under motion-safe) and `d20` rolls a die. The status
- * region is always rendered, so screen readers announce each toast.
+ * the page, drawn only under motion-safe, plus volleys into the home hero's
+ * network) and `d20` rolls a die. The status region is always rendered, so
+ * screen readers announce each toast. Closing the toast while it holds focus
+ * gives focus back to where the visitor was when the secret fired, else to
+ * `<main>`.
  */
 export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
   const [fired, setFired] = useState<Fired | null>(null);
@@ -104,16 +113,39 @@ export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
   const counts = useRef<Record<SecretId, number>>({ spike: 0, cascade: 0, d20: 0 });
   const seq = useRef(0);
   const randomRef = useRef(random);
+  const toastRef = useRef<HTMLDivElement>(null);
+  const dismissRef = useRef<HTMLButtonElement>(null);
+  /** What had focus when the last secret fired: where focus goes back to. */
+  const returnTo = useRef<HTMLElement | null>(null);
+  /** A secret fired while focus was in the toast: the new toast's Dismiss takes it. */
+  const refocusDismiss = useRef(false);
 
   useEffect(() => {
     randomRef.current = random;
   }, [random]);
 
+  /**
+   * Hides the toast. If focus is inside it (a keyboard user on Dismiss), it
+   * goes back to where it was when the secret fired, or to <main> when that
+   * is gone, instead of falling to <body> with the unmounted button.
+   */
+  const close = useCallback(() => {
+    const toast = toastRef.current;
+    if (toast && toast.contains(document.activeElement)) {
+      const back = returnTo.current;
+      if (back && back.isConnected && !toast.contains(back)) back.focus();
+      if (toast.contains(document.activeElement)) {
+        document.getElementById(MAIN_CONTENT_ID)?.focus({ preventScroll: true });
+      }
+    }
+    setShown(false);
+  }, []);
+
   useEffect(() => {
     const watch = createSecretWatcher();
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setShown(false);
+        close();
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -121,6 +153,13 @@ export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
       if (isTypingTarget(event.target) || isInDialog(event.target)) return;
       const secret = watch(event.key);
       if (secret === null) return;
+      const active = document.activeElement;
+      if (toastRef.current?.contains(active)) {
+        // The toast remounts for the new secret; keep focus on its Dismiss and the old place to go back to.
+        refocusDismiss.current = true;
+      } else {
+        returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      }
       counts.current[secret] += 1;
       seq.current += 1;
       setFired({
@@ -128,20 +167,27 @@ export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
         seq: seq.current,
         count: counts.current[secret],
         roll: secret === 'd20' ? rollD20(randomRef.current) : 0,
+        reached: secret === 'cascade' && sendCascadeVolleys() > 0,
       });
       setShown(true);
       if (secret === 'cascade') setCascade(seq.current);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [close]);
+
+  useEffect(() => {
+    if (!refocusDismiss.current) return;
+    refocusDismiss.current = false;
+    dismissRef.current?.focus();
+  }, [fired]);
 
   // Each new secret restarts the timer.
   useEffect(() => {
     if (!shown) return;
-    const timer = window.setTimeout(() => setShown(false), TOAST_MS);
+    const timer = window.setTimeout(close, TOAST_MS);
     return () => window.clearTimeout(timer);
-  }, [shown, fired]);
+  }, [shown, fired, close]);
 
   // The cascade plays once, then leaves the page.
   useEffect(() => {
@@ -204,6 +250,7 @@ export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
         {fired && toast && (
           <div
             key={fired.seq}
+            ref={toastRef}
             className="pointer-events-auto flex max-w-sm items-start gap-3 rounded-xl border border-accent-400 dark:border-accent-500 bg-white dark:bg-gray-800 p-4 shadow-lg shadow-accent-900/10 motion-safe:animate-toast-in"
           >
             {toast.icon}
@@ -212,8 +259,9 @@ export default function SpikeEgg({ random = Math.random }: SpikeEggProps) {
               {toast.body}
             </p>
             <button
+              ref={dismissRef}
               type="button"
-              onClick={() => setShown(false)}
+              onClick={close}
               aria-label="Dismiss"
               className="-m-1 shrink-0 rounded-md p-1 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100"
             >

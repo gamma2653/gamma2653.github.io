@@ -1,5 +1,6 @@
 import { describe, expect, rstest, test } from '@rstest/core';
 import {
+  CASCADE_VOLLEYS,
   KONAMI_CODE,
   SECRETS,
   SECRET_SEQUENCE,
@@ -9,7 +10,9 @@ import {
   greetConsole,
   isInDialog,
   isTypingTarget,
+  sendCascadeVolleys,
 } from '../../src/lib/easter-egg';
+import { FOOTER_SPIKE_EVENT, type FooterSpikeDetail } from '../../src/lib/footer-neuron';
 
 function feed(matches: (key: string) => boolean, keys: string[]): boolean[] {
   return keys.map((key) => matches(key));
@@ -145,5 +148,43 @@ describe('greetConsole', () => {
     expect(message).toContain(`"${SECRET_SEQUENCE}"`);
     // One style argument per %c marker.
     expect(message.match(/%c/g)).toHaveLength(styles.length);
+  });
+
+  test('opens with a real lightning bolt and holds no garbled characters', () => {
+    const info = rstest.fn();
+    greetConsole({ info });
+    const [message] = info.mock.calls[0] as string[];
+    expect(message.startsWith('%c⚡ Hello')).toBe(true);
+    // Anything outside printable ASCII other than the bolt is a sign of a wrong encoding (e.g. "ΓÜí").
+    const stray = [...message].filter((char) => char !== '\n' && char !== '⚡' && !/[\x20-\x7E]/.test(char));
+    expect(stray).toEqual([]);
+  });
+});
+
+describe('sendCascadeVolleys', () => {
+  test('sends every volley at full strength and counts those taken', () => {
+    const send = rstest.fn((strength: number) => strength === 1);
+    expect(sendCascadeVolleys(send)).toBe(CASCADE_VOLLEYS);
+    expect(send).toHaveBeenCalledTimes(CASCADE_VOLLEYS);
+    expect(send.mock.calls.every(([strength]) => strength === 1)).toBe(true);
+  });
+
+  test('answers 0 where nothing on the page takes them', () => {
+    expect(sendCascadeVolleys()).toBe(0);
+  });
+
+  test('goes out as footer spikes, so a network on the page can take them', () => {
+    const strengths: number[] = [];
+    const take = (event: Event) => {
+      strengths.push((event as CustomEvent<FooterSpikeDetail>).detail.strength);
+      event.preventDefault();
+    };
+    window.addEventListener(FOOTER_SPIKE_EVENT, take);
+    try {
+      expect(sendCascadeVolleys()).toBe(CASCADE_VOLLEYS);
+    } finally {
+      window.removeEventListener(FOOTER_SPIKE_EVENT, take);
+    }
+    expect(strengths).toEqual(Array(CASCADE_VOLLEYS).fill(1));
   });
 });

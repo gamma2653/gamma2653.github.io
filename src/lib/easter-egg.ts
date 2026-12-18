@@ -1,6 +1,8 @@
 // The site's small secrets: a styled console greeting, and key sequences that
 // fire the easter eggs (src/components/spike-egg.tsx). Nothing here touches the network.
 
+import { sendSpike } from './footer-neuron';
+
 /** Typed anywhere outside a field, this fires the easter egg. */
 export const SECRET_SEQUENCE = 'spike';
 
@@ -43,6 +45,22 @@ export const D20_SEQUENCE = 'd20';
 
 /** How long the Konami cascade stays on the page; matches `--animate-cascade` in src/styles.css. */
 export const CASCADE_MS = 1400;
+
+/** Full-strength volleys the cascade sends into a network on the page (the home hero's `NeuralBackdrop`). */
+export const CASCADE_VOLLEYS = 3;
+
+/**
+ * Sends the cascade's volleys through `sendSpike` (`FOOTER_SPIKE_EVENT`), so
+ * a network on the page plays them one after another. Answers how many were
+ * taken: none where no network listens, or where motion is reduced.
+ */
+export function sendCascadeVolleys(send: (strength: number) => boolean = sendSpike): number {
+  let taken = 0;
+  for (let sent = 0; sent < CASCADE_VOLLEYS; sent += 1) {
+    if (send(1)) taken += 1;
+  }
+  return taken;
+}
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
 
@@ -106,7 +124,7 @@ export function isInDialog(target: EventTarget | null): boolean {
 /** One styled greeting for visitors who open the developer tools. */
 export function greetConsole(out: Pick<Console, 'info'> = console): void {
   out.info(
-    `%cΓÜí Hello, fellow inspector of elements.%c\nThis site is hand-built with React, TanStack Router and Tailwind CSS.\nPsst: type "${SECRET_SEQUENCE}" anywhere on the page.`,
+    `%c⚡ Hello, fellow inspector of elements.%c\nThis site is hand-built with React, TanStack Router and Tailwind CSS.\nPsst: type "${SECRET_SEQUENCE}" anywhere on the page.`,
     'font: 600 16px/1.5 ui-sans-serif, system-ui, sans-serif; color: #0d9488;',
     'font: 13px/1.5 ui-sans-serif, system-ui, sans-serif;',
   );
