@@ -40,6 +40,8 @@ My work with [Cornell Cup Robotics](https://github.com/cornell-cup) and professi
 - **[Phone-Controlled Robot Arm](https://github.com/gamma2653/PhoneControlledRobot)** - A wireless robot arm controlled via smartphone using Arduino, C++, and Bluetooth
 - **[C1C0 Sounds](https://github.com/gamma2653/c1c0_sounds)** - An experimental Morse code to audio chirp converter built with Python
 
+At the bottom of the page is a small workbench: a line-art robot arm you can drive with a click, a tap, the arrow keys or the buttons under it. Pick up the part, drop it in the tray, and it counts how many you have placed. With reduced motion turned on, the arm goes straight to where you send it.
+
 ### Academic & Research
 
 Research projects exploring cognition and development:
