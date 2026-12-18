@@ -31,8 +31,9 @@ function renderTrail() {
   const svg = container.querySelector('[data-part="trail-profile"]') as SVGSVGElement;
   return {
     svg,
-    strokes: Array.from(svg.querySelectorAll('[data-part="trail"], [data-part="cascade"]')),
+    strokes: Array.from(svg.querySelectorAll('[data-part="trail"], [data-part="falls"]')),
     top: svg.querySelector('[data-part="trail-top"]') as SVGCircleElement,
+    ground: svg.querySelector('[data-part="trail-ground"]') as SVGPathElement,
   };
 }
 
@@ -52,22 +53,28 @@ describe('TrailProfile', () => {
     const { svg, strokes } = renderTrail();
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).toHaveClass('forced-colors:hidden');
-    // The trail and its four cascades.
+    // The trail and its four falls.
     expect(strokes).toHaveLength(5);
     for (const stroke of strokes) expect(stroke).toHaveAttribute('pathLength', '1');
+    // `cascade` belongs to the Konami burst, which tests find anywhere on the page.
+    expect(svg.querySelector('[data-part="cascade"]')).toBeNull();
   });
 
   test('is drawn at once without IntersectionObserver', () => {
     globals.IntersectionObserver = undefined;
-    const { strokes, top } = renderTrail();
+    const { strokes, top, ground } = renderTrail();
     for (const stroke of strokes) expect(stroke).toHaveClass('[stroke-dashoffset:0]');
     expect(top).toHaveClass('opacity-100');
+    expect(ground).toHaveClass('opacity-100');
   });
 
   test('draws in on first intersection, hidden until then only under motion-safe', () => {
     const observer = stubIntersectionObserver();
-    const { svg, strokes, top } = renderTrail();
+    const { svg, strokes, top, ground } = renderTrail();
     expect(observer.observed).toEqual([svg]);
+    // The ground fades in with the line, so the draw-in is not given away by its outline.
+    expect(ground).toHaveClass('motion-safe:opacity-0');
+    expect(ground).not.toHaveClass('opacity-0');
     for (const stroke of strokes) {
       expect(stroke).toHaveClass('motion-safe:[stroke-dashoffset:1]');
       expect(stroke).not.toHaveClass('[stroke-dashoffset:1]');
@@ -78,6 +85,7 @@ describe('TrailProfile', () => {
     act(() => observer.callback?.([{ isIntersecting: true }]));
     for (const stroke of strokes) expect(stroke).toHaveClass('[stroke-dashoffset:0]');
     expect(top).toHaveClass('opacity-100');
+    expect(ground).toHaveClass('opacity-100');
   });
 
   test('moves only under motion-safe', () => {

@@ -16,9 +16,10 @@ const CASCADES = [
 /**
  * A small line drawing of the Buttermilk Falls gorge trail, shown under the
  * hiking photo on About. Decorative (`aria-hidden`, hidden in forced colours).
- * On first intersection the trail draws in, then the cascades, then a dot at
- * the top; all of it under `motion-safe:`, so under reduced motion or without
- * IntersectionObserver it is drawn at once.
+ * On first intersection the ground fades in as the trail draws in, then the
+ * falls, then a dot at the top; all of it under `motion-safe:`, so under
+ * reduced motion or without IntersectionObserver it is drawn at once. The falls
+ * are `data-part="falls"`: `cascade` is the Konami burst's hook.
  */
 export default function TrailProfile() {
   const [ref, drawn] = useInView<SVGSVGElement>();
@@ -32,7 +33,14 @@ export default function TrailProfile() {
       fill="none"
       className="mt-5 block h-auto w-52 max-w-full text-gray-500 forced-colors:hidden dark:text-gray-400"
     >
-      <path d={`${TRAIL} L 196 64 L 4 64 Z`} className="fill-accent-50 dark:fill-gray-800" />
+      <path
+        d={`${TRAIL} L 196 64 L 4 64 Z`}
+        data-part="trail-ground"
+        className={clsx(
+          'fill-accent-50 dark:fill-gray-800 motion-safe:transition-opacity motion-safe:duration-1000 motion-safe:ease-out',
+          drawn ? 'opacity-100' : 'motion-safe:opacity-0',
+        )}
+      />
       <path
         d={TRAIL}
         pathLength={1}
@@ -50,7 +58,7 @@ export default function TrailProfile() {
           pathLength={1}
           strokeWidth={2}
           strokeLinecap="round"
-          data-part="cascade"
+          data-part="falls"
           className={clsx('stroke-accent-500 dark:stroke-accent-300', drawIn(drawn))}
           style={{ transitionDelay: `${400 + index * 150}ms` }}
         />

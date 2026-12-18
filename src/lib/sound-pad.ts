@@ -30,7 +30,8 @@ export const PAD_HINT = 'Sound design and music: six notes to play. Silent until
 /** Said instead of the note when the browser will not make an audio context. */
 export const SILENT_NOTE = 'This browser would not make a sound, so the pad stays silent.';
 export const RUN_UP_NOTE = 'A run up the scale!';
-export const RUN_DOWN_NOTE = 'And all the way back down.';
+/** Said for a run down the whole scale, whether or not a run up came before it (the phrase is too short to tell). */
+export const RUN_DOWN_NOTE = 'A run all the way down!';
 
 /** How many of the last notes the staff shows. */
 export const PHRASE_LENGTH = 8;
@@ -135,7 +136,8 @@ export function createPadSound(): PadSound | null {
       play(index) {
         if (closed || !PAD_NOTES[index]) return;
         try {
-          if (context.state === 'suspended') void context.resume().catch(() => {});
+          // Not only `suspended`: Safari leaves a context `interrupted` after a call or an app switch.
+          if ((context.state as string) !== 'running') void context.resume().catch(() => {});
           const source = context.createBufferSource();
           source.buffer = bufferFor(index);
           const gain = context.createGain();

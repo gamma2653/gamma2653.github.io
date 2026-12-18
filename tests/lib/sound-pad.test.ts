@@ -121,6 +121,9 @@ describe('addNote and describePhrase', () => {
   test('cheers a run up the whole scale and the run back down', () => {
     expect(describePhrase([3, 0, 1, 2, 3, 4, 5])).toBe(RUN_UP_NOTE);
     expect(describePhrase([0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0].slice(-PHRASE_LENGTH))).toBe(RUN_DOWN_NOTE);
+    // A run down on its own is cheered too, so the line must not assume a run up came first.
+    expect(describePhrase([5, 4, 3, 2, 1, 0])).toBe(RUN_DOWN_NOTE);
+    expect(RUN_DOWN_NOTE).not.toMatch(/back/i);
     // Not quite a run: the last note is named.
     expect(describePhrase([0, 1, 2, 3, 5, 4])).toBe('Played A.');
   });
@@ -154,6 +157,13 @@ describe('createPadSound', () => {
   test('resumes a context the browser suspended', () => {
     audio = stubAudio({ state: 'suspended' });
     createPadSound()!.play(2);
+    expect(audio.resumed).toBe(1);
+    expect(audio.started).toBe(1);
+  });
+
+  test('resumes a context Safari interrupted', () => {
+    audio = stubAudio({ state: 'interrupted' });
+    createPadSound()!.play(0);
     expect(audio.resumed).toBe(1);
     expect(audio.started).toBe(1);
   });
