@@ -1,5 +1,6 @@
 type AudioOptions = {
-  state?: 'running' | 'suspended';
+  /** `interrupted` is Safari's own state, e.g. after a call or an app switch. */
+  state?: 'running' | 'suspended' | 'interrupted';
   /** Only `webkitAudioContext` exists. */
   prefixed?: boolean;
   /** The constructor throws. */

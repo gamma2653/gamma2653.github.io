@@ -49,7 +49,7 @@ Research projects exploring cognition and development:
 
 ### About Me
 
-Learn why I study minds and machines together, my journey from the Bronx to Cornell University, my resume (experience, projects, education and skills, printable on one page), and interests beyond code including hiking, sound design, music, and tabletop games.
+Learn why I study minds and machines together, my journey from the Bronx to Cornell University, my resume (experience, projects, education and skills, printable on one page), and interests beyond code including hiking, sound design, music, and tabletop games: a d20 to roll, a little six-note pad to play (it makes no sound until you press a key), and the gorge trail at Buttermilk Falls sketched under a photo from the hike.
 
 ### Contact
 

@@ -8,6 +8,7 @@ import {
 import { routeTree } from '../../src/routeTree.gen';
 import { LINKS } from '../../src/data/links';
 import { ABOUT_SECTIONS, sectionNumber } from '../../src/lib/about';
+import { stubAudio } from '../test-audio';
 
 function renderRoute(path: string) {
   const router = createRouter({
@@ -117,6 +118,24 @@ describe('About Route (/about)', () => {
     expect(region.getByAltText('Hiking Buttermilk Falls')).toBeInTheDocument();
     fireEvent.click(region.getByRole('button', { name: 'Roll a d20' }));
     expect(region.getByRole('status')).toHaveTextContent(/rolled|Natural/);
+    // The gorge trail under the photo is decorative.
+    const trail = main.getByRole('region', { name: 'Beyond Code' }).querySelector('[data-part="trail-profile"]');
+    expect(trail).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('offers a sound pad under Beyond Code where the browser can make sound, silent until a key is pressed', async () => {
+    const audio = stubAudio();
+    try {
+      const { main } = await renderAbout();
+      const region = within(main.getByRole('region', { name: 'Beyond Code' }));
+      const pad = region.getByRole('toolbar', { name: 'Sound pad' });
+      expect(audio.contexts).toHaveLength(0);
+      fireEvent.click(within(pad).getByRole('button', { name: 'E' }));
+      expect(audio.started).toBe(1);
+      expect(region.getByText('Played E.')).toBeInTheDocument();
+    } finally {
+      audio.restore();
+    }
   });
 
   test('no longer claims to be job hunting and has no skill ratings', async () => {
