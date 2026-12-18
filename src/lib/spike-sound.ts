@@ -11,9 +11,10 @@ const CLICK_HZ = 900;
 const CLICK_DECAY_SECONDS = 0.0012;
 const CLICK_GAIN = 0.25;
 
-type AudioContextConstructor = new () => AudioContext;
+export type AudioContextConstructor = new () => AudioContext;
 
-function audioContextConstructor(): AudioContextConstructor | null {
+/** The browser's AudioContext (or the prefixed WebKit one), or null where there is none. Also used by About's sound pad. */
+export function audioContextConstructor(): AudioContextConstructor | null {
   if (typeof window === 'undefined') return null;
   const scope = window as unknown as {
     AudioContext?: AudioContextConstructor;

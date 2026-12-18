@@ -57,6 +57,23 @@ test.describe('keyboard shortcuts', () => {
     await expect(origin).toBeFocused();
   });
 
+  test('the About sound pad is one tab stop, moved along with the arrow keys', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'keyboard focus is checked on desktop');
+    await page.goto(url('/about'));
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const canSound = await page.evaluate(() => 'AudioContext' in window || 'webkitAudioContext' in window);
+    test.skip(!canSound, 'this browser build has no Web Audio, so About offers no sound pad');
+    const region = page.getByRole('region', { name: 'Beyond Code' });
+    const pad = region.getByRole('toolbar', { name: 'Sound pad' });
+    await pad.getByRole('button', { name: 'C', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(pad.getByRole('button', { name: 'D', exact: true })).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(pad.getByRole('button', { name: 'high C', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(region.getByText('Played high C.')).toBeVisible();
+  });
+
   test('g then a letter goes to that page', async ({ page }) => {
     await page.goto(url('/contact'));
     await expect(page.getByRole('heading', { level: 1, name: 'Get in Touch' })).toBeVisible();
@@ -135,6 +152,22 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       );
       await button.click();
       await expect(header.getByRole('status')).toHaveText('2 spikes crossed from you to me.');
+    });
+
+    test('the About sound pad plays a note, ringing the key only when motion is allowed', async ({ page }) => {
+      await page.goto(url('/about'));
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const canSound = await page.evaluate(() => 'AudioContext' in window || 'webkitAudioContext' in window);
+      test.skip(!canSound, 'this browser build has no Web Audio, so About offers no sound pad');
+      const region = page.getByRole('region', { name: 'Beyond Code' });
+      const pad = region.getByRole('toolbar', { name: 'Sound pad' });
+      await pad.getByRole('button', { name: 'E', exact: true }).click();
+      await expect(region.getByText('Played E.')).toBeVisible();
+      await expect(region.locator('[data-part="phrase"] circle')).toHaveCount(1);
+      await expect(pad.locator('[data-part="pad-ring"]')).toHaveCSS(
+        'animation-name',
+        reducedMotion === 'reduce' ? 'none' : 'pad-ring',
+      );
     });
 
     test('typing "d20" rolls a die', async ({ page }) => {

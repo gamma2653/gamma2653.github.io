@@ -176,7 +176,7 @@
 /* ---------------------------------------------------------------------------
  * Site-wide touches: route and theme transitions, in-text link underlines, and
  * the animations of the not-found trace, the easter eggs (spike, Konami
- * cascade, d20) and the cursor sparks. Kept in one
+ * cascade, d20), the cursor sparks and About's sound pad. Kept in one
  * self-contained block so it merges cleanly with changes to the @theme above.
  * ------------------------------------------------------------------------- */
 
@@ -190,6 +190,9 @@
   --animate-cascade-ring: cascade-ring 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
   /* The d20 secret's die lands with one turn. */
   --animate-die-roll: die-roll 700ms ease-out both;
+  /* About's sound pad (src/components/sound-pad.tsx): a ring leaves the key played, and the note lands on the staff. */
+  --animate-pad-ring: pad-ring 500ms ease-out both;
+  --animate-note-in: note-in 250ms ease-out backwards;
 
   /* Draws a path that has pathLength="1" from start to end. */
   @keyframes trace-draw {
@@ -259,6 +262,30 @@
       transform: rotate(-360deg) scale(0.6);
     }
     to {
+      transform: none;
+    }
+  }
+
+  /* Ends invisible, so it keeps its last frame. */
+  @keyframes pad-ring {
+    from {
+      opacity: 0.9;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+  }
+
+  /* Ends at transform: none, so it fills backwards only. */
+  @keyframes note-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.4);
+    }
+    to {
+      opacity: 1;
       transform: none;
     }
   }
