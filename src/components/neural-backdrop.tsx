@@ -141,7 +141,7 @@ export default function NeuralBackdrop({ className, quiet = false }: NeuralBackd
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    let found: CanvasRenderingContext2D | null = null;
+    let found: CanvasRenderingContext2D | null;
     try {
       found = canvas.getContext('2d');
     } catch {
