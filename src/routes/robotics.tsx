@@ -7,6 +7,7 @@ import PageHeader from '../components/page-header';
 import ProjectGrid from '../components/project-grid';
 import CaseStudyCard from '../components/case-study';
 import SectionDivider from '../components/section-divider';
+import RobotArm from '../components/robot-arm';
 import { caseStudiesByCategory, caseStudyProjectIds } from '../data/case-studies';
 import { standardProjects } from '../data/projects';
 import { externalLink } from '../lib/external-link';
@@ -52,6 +53,9 @@ function RouteComponent() {
       <SectionDivider />
       <h2 className="font-display text-xl sm:text-2xl font-bold mb-4 sm:mb-6">More projects</h2>
       <ProjectGrid projects={standardProjects('robotics', caseStudyProjectIds('robotics'))} />
+
+      <SectionDivider />
+      <RobotArm />
     </Page>
   )
 }
