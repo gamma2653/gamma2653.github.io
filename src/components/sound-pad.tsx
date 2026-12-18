@@ -20,7 +20,8 @@ const STAFF_LINES = [12, 22, 32];
  * Six notes to play on About, for sound design and music. Silent until a key
  * is pressed: the audio context is made inside that first click and closed
  * when the pad leaves the page. One tab stop (a toolbar): the arrow keys, Home
- * and End move along it, Enter or Space plays. Each note is announced in a
+ * and End move along it (with Ctrl, Alt or Meta they are left to the browser,
+ * so Alt+Left still goes back), Enter or Space plays. Each note is announced in a
  * polite live region and drawn on a small decorative staff; the key's ring is
  * motion-safe. Not rendered where the browser has no Web Audio.
  */
@@ -58,6 +59,8 @@ export default function SoundPad() {
   }
 
   function moveAlong(event: KeyboardEvent<HTMLDivElement>) {
+    // Alt+Left is Back, Ctrl/Meta+Home and End scroll the page: those belong to the browser.
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
     const last = PAD_NOTES.length - 1;
     let next: number;
     switch (event.key) {

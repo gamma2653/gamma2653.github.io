@@ -147,6 +147,13 @@ describe('SoundPad', () => {
     expect(keys[0]).toHaveFocus();
     expect(stops()).toEqual([0, -1, -1, -1, -1, -1]);
 
+    // With Ctrl, Alt or Meta the keys belong to the browser (Alt+Left is Back).
+    expect(fireEvent.keyDown(keys[0], { key: 'ArrowLeft', altKey: true })).toBe(true);
+    expect(fireEvent.keyDown(keys[0], { key: 'End', ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(keys[0], { key: 'ArrowRight', metaKey: true })).toBe(true);
+    expect(keys[0]).toHaveFocus();
+    expect(stops()).toEqual([0, -1, -1, -1, -1, -1]);
+
     // Other keys are left to the page.
     expect(fireEvent.keyDown(keys[0], { key: 'ArrowDown' })).toBe(true);
     expect(audio.contexts).toHaveLength(0);
