@@ -56,7 +56,7 @@ param(
     [switch]$List,
     [ValidateRange(1, 16)][int]$Parallel = 3,
     [ValidateRange(1, 64)][int]$Cpus = [Math]::Max(1, [Environment]::ProcessorCount - 2),
-    # For HERA: the repository to read (a git folder will do), the branch the change goes to, the
+    # For a program that runs this: the repository to read (a git folder will do), the branch the change goes to, the
     # commit whose ci.json counts (it must be the same in the tested commit), and where to leave the result.
     [string]$Repo,
     [string]$Base,
