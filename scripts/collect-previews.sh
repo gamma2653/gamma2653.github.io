@@ -4,8 +4,8 @@
 #
 #   <out>/pr-preview/pr-<number>/
 #
-# A preview is the `preview-pr-<number>` artifact that CI built for the pull
-# request (see the build job in .github/workflows/ci.yml). This script only
+# A preview is the `preview-pr-<number>` artifact that .github/workflows/preview.yml
+# built for the pull request. This script only
 # downloads and unpacks those artifacts; it never checks out or runs a pull
 # request's code, which is what lets the deploy workflow call it.
 #

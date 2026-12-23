@@ -1,0 +1,77 @@
+{
+  "jobs": [
+    {
+      "name": "lint",
+      "on": "linux",
+      "image": "node:26",
+      "run": [
+        "npm ci",
+        "npm run lint",
+        "npm run typecheck"
+      ]
+    },
+    {
+      "name": "unit",
+      "on": "linux",
+      "image": "node:26",
+      "run": [
+        "npm ci",
+        "npm run test"
+      ]
+    },
+    {
+      "name": "audit",
+      "on": "linux",
+      "image": "node:26",
+      "run": [
+        "npm ci",
+        "npm audit signatures",
+        "npm audit --omit=dev --audit-level=high"
+      ]
+    },
+    {
+      "name": "e2e-chromium",
+      "on": "linux",
+      "dockerfile": "ci/Dockerfile",
+      "run": [
+        "npm ci",
+        "npm run build",
+        "npm run check:dist",
+        "npx playwright install chromium",
+        "npm run test:e2e -- --reporter=list --project=chromium --project=mobile"
+      ]
+    },
+    {
+      "name": "e2e-firefox",
+      "on": "linux",
+      "dockerfile": "ci/Dockerfile",
+      "run": [
+        "npm ci",
+        "npm run build",
+        "npx playwright install firefox",
+        "npm run test:e2e -- --reporter=list --project=firefox"
+      ]
+    },
+    {
+      "name": "e2e-webkit",
+      "on": "linux",
+      "dockerfile": "ci/Dockerfile",
+      "run": [
+        "npm ci",
+        "npm run build",
+        "npx playwright install webkit",
+        "npm run test:e2e -- --reporter=list --project=webkit"
+      ]
+    },
+    {
+      "name": "lighthouse",
+      "on": "linux",
+      "dockerfile": "ci/Dockerfile",
+      "run": [
+        "npm ci",
+        "npm run build",
+        "npm run test:lighthouse"
+      ]
+    }
+  ]
+}
