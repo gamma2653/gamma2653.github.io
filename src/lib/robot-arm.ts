@@ -60,6 +60,11 @@ export const TRAY_SHOWN = 5;
 export const MS_PER_DEGREE = 5;
 export const MIN_MOVE_MS = 180;
 export const MAX_MOVE_MS = 750;
+/** Following a drag or a held key: the time constant of the approach, and the fastest a joint turns. */
+export const FOLLOW_MS = 60;
+export const FOLLOW_DEGREES_PER_MS = 0.5;
+/** Following ends this near the target, in degrees. */
+const FOLLOW_CLOSE = 0.2;
 
 const REACH_TOLERANCE = 0.5;
 const DEG = 180 / Math.PI;
@@ -153,22 +158,47 @@ export function ease(progress: number): number {
   return progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
 }
 
+/** How far the busiest joint turns between two poses, in degrees. */
+function turnBetween(from: Pose, to: Pose): number {
+  return Math.max(Math.abs(to.shoulder - from.shoulder), Math.abs(to.elbow - from.elbow));
+}
+
 /**
- * The pose `progress` (0 to 1) of the way through a move. The shoulder and
- * the elbow turn together, and the wrist keeps the gripper pointing down all
- * the way.
+ * The pose a share `t` of the way between two others. The shoulder and the
+ * elbow turn together, and the wrist keeps the gripper pointing down. Turning
+ * both evenly between two low poses would dip the fingers into the table, so
+ * there they slide along its top instead.
  */
-export function blendPose(from: Pose, to: Pose, progress: number): Pose {
-  if (progress >= 1) return to;
-  const t = ease(progress);
+function poseBetween(from: Pose, to: Pose, t: number): Pose {
   const shoulder = from.shoulder + (to.shoulder - from.shoulder) * t;
   const elbow = from.elbow + (to.elbow - from.elbow) * t;
-  return { shoulder, elbow, wrist: normalise(90 - shoulder - elbow) };
+  const pose = { shoulder, elbow, wrist: normalise(90 - shoulder - elbow) };
+  const { tip } = forward(pose);
+  return tip.y > BOUNDS.bottom ? reach(tip).pose : pose;
+}
+
+/** The pose `progress` (0 to 1) of the way through an eased move; `to` itself at the end. */
+export function blendPose(from: Pose, to: Pose, progress: number): Pose {
+  if (progress >= 1) return to;
+  return poseBetween(from, to, ease(progress));
+}
+
+/**
+ * The pose `ms` later while following a target that may keep moving (a drag, a
+ * held key): a share of what is left, no faster than FOLLOW_DEGREES_PER_MS.
+ * Unlike an eased move it has no start to begin again at each new target.
+ * `to` itself once it is there.
+ */
+export function followPose(from: Pose, to: Pose, ms: number): Pose {
+  const turn = turnBetween(from, to);
+  if (turn <= FOLLOW_CLOSE) return to;
+  if (!(ms > 0)) return from;
+  return poseBetween(from, to, Math.min(1 - Math.exp(-ms / FOLLOW_MS), (FOLLOW_DEGREES_PER_MS * ms) / turn));
 }
 
 /** How long a move takes, in milliseconds; 0 when there is nothing to move. */
 export function moveMs(from: Pose, to: Pose): number {
-  const turn = Math.max(Math.abs(to.shoulder - from.shoulder), Math.abs(to.elbow - from.elbow));
+  const turn = turnBetween(from, to);
   if (!(turn >= 0.05)) return 0;
   return Math.round(clamp(turn * MS_PER_DEGREE, MIN_MOVE_MS, MAX_MOVE_MS));
 }
@@ -206,21 +236,24 @@ export type Workcell = {
   /** Where the fingertips are going, or are. */
   tip: XY;
   pose: Pose;
-  /** What the last click or tap asked for, drawn as a marker; null after a key. */
+  /** What the last click, tap or drag asked for, drawn as a marker; null after a key. */
   target: XY | null;
-  /** False when the last click or tap was out of reach. */
+  /** False when the last click, tap or drag was out of reach. */
   reached: boolean;
   holding: boolean;
   /** The part's centre while it is not held. */
   part: XY;
   placed: number;
+  /** Where the last placed part was let go: it falls into the tray from there. */
+  droppedAt: XY | null;
   /** The live line; '' when there is nothing to say. */
   note: string;
   /** Counts what has been said, so the same words said again are announced again. */
   said: number;
 };
 
-export type AimSource = 'pointer' | 'key';
+/** A click (or tap) works the gripper by itself on arrival (`settle`); a drag and a key leave that to the visitor. */
+export type AimSource = 'click' | 'drag' | 'key';
 
 /** Where the part waits after `placed` parts have gone in the tray. */
 export function partAt(placed: number): XY {
@@ -229,7 +262,18 @@ export function partAt(placed: number): XY {
 
 export function startWorkcell(): Workcell {
   const { pose, tip } = reach(REST_TIP);
-  return { tip, pose, target: null, reached: true, holding: false, part: partAt(0), placed: 0, note: '', said: 0 };
+  return {
+    tip,
+    pose,
+    target: null,
+    reached: true,
+    holding: false,
+    part: partAt(0),
+    placed: 0,
+    droppedAt: null,
+    note: '',
+    said: 0,
+  };
 }
 
 export function canGrip(tip: XY, part: XY): boolean {
@@ -254,9 +298,10 @@ function withCue(cell: Workcell): Workcell {
 }
 
 /**
- * Sends the fingertips toward `target`. A click or tap may ask for a point out
- * of reach (the arm stretches toward it and says so); a key never leaves the
- * reachable area, and says when it is at the edge.
+ * Sends the fingertips toward `target`. A click or a drag may ask for a point
+ * out of reach (the arm stretches toward it and says so); a key never leaves
+ * the reachable area, and says when it is at the edge. A click gets no cue to
+ * grip or release, because it does that itself when the arm arrives.
  */
 export function aim(cell: Workcell, target: XY, by: AimSource): Workcell {
   const bounded = clampToBounds(target);
@@ -265,7 +310,7 @@ export function aim(cell: Workcell, target: XY, by: AimSource): Workcell {
     ...cell,
     pose: result.pose,
     tip: result.tip,
-    target: by === 'pointer' ? bounded : null,
+    target: by === 'key' ? null : bounded,
     reached: by === 'key' || result.reached,
   };
   if (by === 'key') {
@@ -274,6 +319,7 @@ export function aim(cell: Workcell, target: XY, by: AimSource): Workcell {
   } else if (!result.reached) {
     return say(moved, OUT_OF_REACH_NOTE);
   }
+  if (by === 'click') return { ...moved, note: '' };
   return withCue(moved);
 }
 
@@ -296,7 +342,7 @@ function grip(cell: Workcell): Workcell {
 function release(cell: Workcell): Workcell {
   if (isOverTray(cell.tip)) {
     const placed = cell.placed + 1;
-    return say({ ...cell, holding: false, placed, part: partAt(placed) }, placedNote(placed));
+    return say({ ...cell, holding: false, placed, part: partAt(placed), droppedAt: cell.tip }, placedNote(placed));
   }
   const part = { x: restingX(cell.tip.x), y: FLOOR_Y - PART_HALF };
   return say({ ...cell, holding: false, part }, SET_DOWN_NOTE);
@@ -317,10 +363,20 @@ export function settle(cell: Workcell): Workcell {
   return cell;
 }
 
+/** The pile in the tray, in the order it fills: three parts side by side, then two in the gaps above them. */
+const PILE_Y = FLOOR_Y - NUT_RADIUS - 2;
+const PILE: readonly XY[] = [
+  { x: TRAY.left + 16, y: PILE_Y },
+  { x: TRAY.left + 30, y: PILE_Y },
+  { x: TRAY.left + 44, y: PILE_Y },
+  { x: TRAY.left + 23, y: PILE_Y - 12 },
+  { x: TRAY.left + 37, y: PILE_Y - 12 },
+];
+
 /** Where the placed parts are drawn in the tray (at most TRAY_SHOWN). */
 export function trayParts(placed: number): XY[] {
   const count = Number.isFinite(placed) ? clamp(Math.floor(placed), 0, TRAY_SHOWN) : 0;
-  return Array.from({ length: count }, (_, index) => ({ x: TRAY.left + 12 + index * 9, y: FLOOR_Y - NUT_RADIUS - 2 }));
+  return PILE.slice(0, count);
 }
 
 // --- Drawing ----------------------------------------------------------------

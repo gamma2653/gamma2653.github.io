@@ -67,6 +67,13 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await expect(bench.getByText('In the tray: 1')).toBeVisible();
       await expect(art).toHaveAttribute('data-state', 'still');
 
+      // The part falls into the tray with motion only.
+      const newest = art.locator('[data-part="newest"]');
+      await expect(newest).toHaveCount(1);
+      expect(await newest.evaluate((element) => getComputedStyle(element).animationName)).toBe(
+        reducedMotion === 'reduce' ? 'none' : 'part-drop',
+      );
+
       const states = await statesSeen(page);
       if (reducedMotion === 'reduce') expect(states).not.toContain('moving');
       else expect(states).toContain('moving');

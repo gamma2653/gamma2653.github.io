@@ -7,12 +7,12 @@ import {
   GRIPPED_NOTE,
   MISSED_NOTE,
   OUT_OF_REACH_NOTE,
-  OVER_PART_NOTE,
   PART_HALF,
   PART_SPOTS,
   REST_TIP,
   STEP,
   placedNote,
+  trayParts,
 } from '../../src/lib/robot-arm';
 
 const originalMatchMedia = window.matchMedia;
@@ -121,11 +121,32 @@ describe('RobotArm', () => {
     expect((part('part') as SVGGElement).style.transform).toBe(`translate(${PART_SPOTS[1]}px, ${PART.y}px)`);
   });
 
+  test('a part let go over the tray falls into the pile from the hand, under motion-safe only', () => {
+    const { clickAt, container, part } = renderArm();
+    clickAt(PART);
+    clickAt(TRAY_SPOT);
+    const newest = part('newest') as SVGGElement;
+    expect(newest).toHaveClass('motion-safe:animate-part-drop');
+    expect(newest).not.toHaveClass('animate-part-drop');
+    const [slot] = trayParts(1);
+    expect(Number.parseFloat(newest.style.getPropertyValue('--drop-x'))).toBeCloseTo(TRAY_SPOT.x - slot.x, 1);
+    expect(Number.parseFloat(newest.style.getPropertyValue('--drop-y'))).toBeCloseTo(TRAY_SPOT.y - slot.y, 1);
+
+    // Only the newest one falls; the one before it stays where it lies.
+    clickAt({ x: PART_SPOTS[1], y: PART.y });
+    clickAt(TRAY_SPOT);
+    expect(part('tray')).toHaveAttribute('data-count', '2');
+    expect(container.querySelectorAll('[data-part="newest"]')).toHaveLength(1);
+  });
+
   test('a click out of reach stretches toward it, marks it and says so', () => {
     const { clickAt, part, status } = renderArm();
     clickAt({ x: 12, y: 12 });
     expect(status).toHaveTextContent(OUT_OF_REACH_NOTE);
     expect(part('target')).toHaveAttribute('data-reached', 'false');
+    // A point it does reach needs no marker once it is there.
+    clickAt({ x: 200, y: 120 });
+    expect(part('target')).toBeNull();
   });
 
   test('steers with the arrow keys (Shift for longer steps) and grips with Space', () => {
@@ -198,7 +219,8 @@ describe('RobotArm', () => {
     clickAt(PART);
     expect(art).toHaveAttribute('data-state', 'moving');
     expect(art).toHaveAttribute('data-holding', 'false');
-    expect(status).toHaveTextContent(OVER_PART_NOTE);
+    // It will grip by itself, so nothing tells the visitor to.
+    expect(status).toBeEmptyDOMElement();
 
     runFrames(300);
     expect(art).toHaveAttribute('data-state', 'moving');
@@ -223,12 +245,45 @@ describe('RobotArm', () => {
     expect(frames.size).toBe(0);
   });
 
-  test('gripping during a move finishes the move, then grips', () => {
+  test('keeps up with a drag: each new point carries the motion on instead of starting it over', () => {
+    stubFrames();
+    setReducedMotion(false);
+    const { app, art } = renderArm();
+    for (let move = 0; move < 10; move++) {
+      fireEvent.pointerMove(app, { pointerType: 'mouse', buttons: 1, clientX: 200 + move * 8, clientY: 104 });
+      runFrames(16);
+    }
+    expect(art).toHaveAttribute('data-state', 'moving');
+    expect(Number((art.getAttribute('data-tip') ?? '').split(' ')[0])).toBeGreaterThan(220);
+
+    for (let frame = 0; frame < 60; frame++) runFrames(16);
+    expect(art).toHaveAttribute('data-state', 'still');
+    expect(art).toHaveAttribute('data-tip', '272 104');
+    expect(frames.size).toBe(0);
+  });
+
+  test('steering on after asking for a grip does not lose the grip', () => {
+    stubFrames();
+    setReducedMotion(false);
+    const { app, art, clickAt } = renderArm();
+    clickAt(PART);
+    fireEvent.keyDown(app, { key: ' ' });
+    expect(art).toHaveAttribute('data-holding', 'false');
+    fireEvent.keyDown(app, { key: 'ArrowUp', shiftKey: true });
+    expect(art).toHaveAttribute('data-holding', 'true');
+    expect(art).toHaveAttribute('data-state', 'moving');
+  });
+
+  test('gripping during a move waits for the arm to arrive, then grips once', () => {
     stubFrames();
     setReducedMotion(false);
     const { art, bench, clickAt, status } = renderArm();
     clickAt(PART);
     fireEvent.click(bench.getByRole('button', { name: 'Grip' }));
+    expect(art).toHaveAttribute('data-state', 'moving');
+    expect(art).toHaveAttribute('data-holding', 'false');
+    expect(art).toHaveAttribute('data-tip', REST);
+    runFrames(1000);
     expect(art).toHaveAttribute('data-state', 'still');
     expect(art).toHaveAttribute('data-tip', `${PART.x} ${PART.y}`);
     expect(art).toHaveAttribute('data-holding', 'true');

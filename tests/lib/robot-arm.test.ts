@@ -11,6 +11,7 @@ import {
   MIN_MOVE_MS,
   MIN_REACH,
   MISSED_NOTE,
+  NUT_RADIUS,
   OUT_OF_REACH_NOTE,
   OVER_PART_NOTE,
   OVER_TRAY_NOTE,
@@ -27,6 +28,7 @@ import {
   aim,
   blendPose,
   ease,
+  followPose,
   forward,
   gripperPath,
   isOverTray,
@@ -74,7 +76,7 @@ for (let x = BOUNDS.left; x <= BOUNDS.right; x += 16) {
 }
 
 function holdingPart() {
-  return settle(aim(startWorkcell(), PART, 'pointer'));
+  return settle(aim(startWorkcell(), PART, 'click'));
 }
 
 describe('angles', () => {
@@ -207,6 +209,44 @@ describe('moves', () => {
     }
   });
 
+  test('keeps the fingers above the table on a move along it', () => {
+    for (const side of [[24, 40, 72, 112, 138], [182, 204, 286, 296]]) {
+      for (const fromX of side) {
+        for (const toX of side) {
+          const from = reach({ x: fromX, y: ON_TABLE }).pose;
+          const to = reach({ x: toX, y: ON_TABLE }).pose;
+          for (let step = 0; step <= 20; step++) {
+            const arm = forward(blendPose(from, to, step / 20));
+            expect(arm.tip.y).toBeLessThanOrEqual(ON_TABLE + 0.02);
+            expect(Math.abs(arm.wrist.x - arm.tip.x)).toBeLessThan(0.02);
+          }
+        }
+      }
+    }
+  });
+
+  test('followPose closes in on its target, above the table, and ends exactly on it', () => {
+    const near = reach({ x: 138, y: ON_TABLE }).pose;
+    const far = reach({ x: 24, y: ON_TABLE }).pose;
+    for (const [from, to] of [[near, far], [far, near], [left, right]]) {
+      let pose = from;
+      let frames = 0;
+      while (pose !== to && frames < 200) {
+        pose = followPose(pose, to, 16);
+        expect(forward(pose).tip.y).toBeLessThanOrEqual(ON_TABLE + 0.02);
+        frames += 1;
+      }
+      expect(pose).toBe(to);
+      expect(frames).toBeGreaterThan(5);
+    }
+  });
+
+  test('followPose stays put while no time has passed', () => {
+    expect(followPose(left, right, 0)).toBe(left);
+    expect(followPose(left, right, Number.NaN)).toBe(left);
+    expect(followPose(left, left, 0)).toBe(left);
+  });
+
   test('moveMs is 0 for no move and bounded otherwise', () => {
     expect(moveMs(left, left)).toBe(0);
     expect(moveMs(left, right)).toBeLessThanOrEqual(MAX_MOVE_MS);
@@ -245,33 +285,40 @@ describe('the workbench', () => {
   });
 
   test('a click on the part puts the fingers on it, and picks it up on arrival', () => {
-    const over = aim(startWorkcell(), PART, 'pointer');
+    const over = aim(startWorkcell(), PART, 'click');
     expect(distance(over.tip, PART)).toBeLessThan(0.02);
-    expect(over).toMatchObject({ holding: false, note: OVER_PART_NOTE, target: PART, reached: true });
+    // No cue to grip: a click does that by itself.
+    expect(over).toMatchObject({ holding: false, note: '', target: PART, reached: true });
     const held = settle(over);
     expect(held).toMatchObject({ holding: true, note: GRIPPED_NOTE, said: over.said + 1 });
   });
 
   test('carried over the tray and let go, the part is counted and a new one waits', () => {
-    const over = aim(holdingPart(), TRAY_SPOT, 'pointer');
-    expect(over.note).toBe(OVER_TRAY_NOTE);
+    const over = aim(holdingPart(), TRAY_SPOT, 'click');
+    expect(over.note).toBe('');
     const placed = settle(over);
-    expect(placed).toMatchObject({ holding: false, placed: 1, part: partAt(1), note: placedNote(1) });
+    expect(placed).toMatchObject({
+      holding: false,
+      placed: 1,
+      part: partAt(1),
+      droppedAt: over.tip,
+      note: placedNote(1),
+    });
     expect(partAt(1)).toEqual({ x: PART_SPOTS[1], y: ON_TABLE });
     // Release does the same as arriving there after a click.
     expect(toggleGrip(over)).toEqual(placed);
   });
 
   test('a click elsewhere carries the part along', () => {
-    const carried = aim(holdingPart(), { x: 120, y: 90 }, 'pointer');
+    const carried = aim(holdingPart(), { x: 120, y: 90 }, 'click');
     expect(carried.holding).toBe(true);
     expect(settle(carried)).toBe(carried);
   });
 
   test('let go over the table, the part lands under the fingers, beside the pedestal rather than on it', () => {
-    const dropped = toggleGrip(aim(holdingPart(), { x: 100, y: 60 }, 'pointer'));
+    const dropped = toggleGrip(aim(holdingPart(), { x: 100, y: 60 }, 'click'));
     expect(dropped).toMatchObject({ holding: false, placed: 0, note: SET_DOWN_NOTE, part: { x: 100, y: ON_TABLE } });
-    const beside = toggleGrip(aim(holdingPart(), { x: 150, y: 60 }, 'pointer'));
+    const beside = toggleGrip(aim(holdingPart(), { x: 150, y: 60 }, 'click'));
     expect(beside.part).toEqual({ x: PEDESTAL.left - PART_HALF, y: ON_TABLE });
     expect(reach(beside.part).reached).toBe(true);
     expect(restingX(170)).toBe(PEDESTAL.right + PART_HALF);
@@ -284,7 +331,7 @@ describe('the workbench', () => {
   });
 
   test('a click out of reach stretches toward it and says so', () => {
-    const far = aim(startWorkcell(), { x: 12, y: 12 }, 'pointer');
+    const far = aim(startWorkcell(), { x: 12, y: 12 }, 'click');
     expect(far).toMatchObject({ reached: false, note: OUT_OF_REACH_NOTE, target: { x: 12, y: 12 } });
   });
 
@@ -304,7 +351,8 @@ describe('the workbench', () => {
   });
 
   test('says a cue once while it stays true, and clears it when it no longer is', () => {
-    const over = aim(startWorkcell(), PART, 'pointer');
+    expect(aim(holdingPart(), TRAY_SPOT, 'drag').note).toBe(OVER_TRAY_NOTE);
+    const over = aim(startWorkcell(), PART, 'drag');
     const still = nudge(over, -STEP, 0);
     expect(still.note).toBe(OVER_PART_NOTE);
     expect(still.said).toBe(over.said);
@@ -328,6 +376,14 @@ describe('the workbench', () => {
       expect(spot.x).toBeLessThan(TRAY.right);
     }
   });
+
+  test('the parts piled in the tray do not overlap', () => {
+    const pile = trayParts(TRAY_SHOWN);
+    const acrossFlats = NUT_RADIUS * Math.sqrt(3);
+    pile.forEach((spot, index) => {
+      for (const other of pile.slice(index + 1)) expect(distance(spot, other)).toBeGreaterThan(acrossFlats);
+    });
+  });
 });
 
 describe('drawing', () => {
@@ -342,10 +398,17 @@ describe('drawing', () => {
   });
 
   test('the gripper closes around a held part', () => {
-    const width = (d: string) => {
-      const numbers = d.split(/[^0-9.-]+/).filter(Boolean).map(Number);
-      return Math.max(...numbers.filter((_, index) => index % 2 === 0)) - Math.min(...numbers.filter((_, index) => index % 2 === 0));
+    // An x follows M (then a y) and H (alone); the number after V is a y.
+    const extent = (d: string) => {
+      const xs = [...d.matchAll(/[MH](-?[\d.]+)/g)].map((match) => Number(match[1]));
+      return { left: Math.min(...xs), right: Math.max(...xs) };
     };
-    expect(width(gripperPath(PART, true))).toBeLessThan(width(gripperPath(PART, false)));
+    const open = extent(gripperPath(PART, false));
+    const closed = extent(gripperPath(PART, true));
+    for (const { left, right } of [open, closed]) expect((left + right) / 2).toBeCloseTo(PART.x);
+    expect(open.right - open.left).toBeCloseTo(20);
+    expect(closed.right - closed.left).toBeCloseTo(13);
+    // Closed, the fingers rest against the nut's flat sides rather than cutting into it.
+    expect(closed.right - closed.left).toBeGreaterThan(NUT_RADIUS * Math.sqrt(3));
   });
 });

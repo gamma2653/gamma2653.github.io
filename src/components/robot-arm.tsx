@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import clsx from 'clsx';
 import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon } from '@heroicons/react/20/solid';
 import { prefersReducedMotion } from '../lib/motion';
@@ -14,6 +23,7 @@ import {
   TRAY_PATH,
   aim,
   blendPose,
+  followPose,
   forward,
   gripperPath,
   linkPath,
@@ -34,8 +44,15 @@ type RobotArmProps = {
   now?: () => number;
 };
 
-/** What happens when a move ends: after a click or tap, the part there is picked up or dropped. */
-type Pending = 'settle' | null;
+/**
+ * What happens when a move ends: after a click or tap, the part there is
+ * picked up or dropped ('settle'); a grip or release asked for on the way is
+ * done ('toggle').
+ */
+type Pending = 'settle' | 'toggle' | null;
+
+/** A click swings the arm there in one eased move; a drag, a key or a button has it follow. */
+type Motion = { kind: 'swing'; from: Pose; ms: number; start: number } | { kind: 'follow'; last: number };
 
 const clock = () => performance.now();
 
@@ -74,6 +91,11 @@ function Nut() {
   );
 }
 
+/** Starts `animate-part-drop` (src/styles.css) where the part was let go, relative to where it lands. */
+function dropFrom(from: XY, to: XY): CSSProperties {
+  return { '--drop-x': `${from.x - to.x}px`, '--drop-y': `${from.y - to.y}px` } as CSSProperties;
+}
+
 function Joint({ at, r }: { at: XY; r: number }) {
   return (
     <>
@@ -92,8 +114,9 @@ function Joint({ at, r }: { at: XY; r: number }) {
  * Enter or Grip / Release work the gripper. Each part placed is counted in a
  * live status line.
  *
- * A move eases there over animation frames and stops when it arrives, so
- * nothing runs until the visitor acts and the arm rests where it was sent.
+ * A click eases the arm there over animation frames; a drag or a held key has
+ * it follow. Either stops when it arrives, so nothing runs until the visitor
+ * acts and the arm rests where it was sent.
  * Under reduced motion every move happens at once. A finger dragging across
  * it scrolls the page: only a tap aims. Hidden in print.
  */
@@ -104,6 +127,7 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
   const cellRef = useRef(cell);
   const shownRef = useRef(shown);
   const frameRef = useRef(0);
+  const motionRef = useRef<Motion | null>(null);
   const pendingRef = useRef<Pending>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const headingId = useId();
@@ -130,6 +154,7 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
   function stop() {
     if (frameRef.current !== 0) window.cancelAnimationFrame(frameRef.current);
     frameRef.current = 0;
+    motionRef.current = null;
     setMoving(false);
   }
 
@@ -138,61 +163,79 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
     const pending = pendingRef.current;
     pendingRef.current = null;
     if (pending === 'settle') commit(settle(cellRef.current));
+    else if (pending === 'toggle') commit(toggleGrip(cellRef.current));
   }
 
-  function moveTo(next: Workcell, pending: Pending) {
+  /** A grip or release still waiting for the arm is done now, before the arm is sent elsewhere. */
+  function finishGrip() {
+    if (pendingRef.current !== 'toggle') return;
+    draw(cellRef.current.pose);
+    arrive();
+  }
+
+  function moveTo(next: Workcell, pending: Pending, kind: Motion['kind']) {
     commit(next);
     pendingRef.current = pending;
-    if (frameRef.current !== 0) window.cancelAnimationFrame(frameRef.current);
-    frameRef.current = 0;
     const from = shownRef.current;
-    const to = next.pose;
-    const ms = moveMs(from, to);
+    const ms = moveMs(from, next.pose);
     if (ms === 0 || prefersReducedMotion() || typeof window.requestAnimationFrame !== 'function') {
-      draw(to);
+      draw(next.pose);
       arrive();
       return;
     }
-    const start = now();
+    if (kind === 'swing') motionRef.current = { kind, from, ms, start: now() };
+    // Already following: it goes on toward the new target, without starting over.
+    else if (motionRef.current?.kind !== 'follow') motionRef.current = { kind, last: now() };
     setMoving(true);
+    if (frameRef.current !== 0) return;
     const step = () => {
-      const progress = (now() - start) / ms;
-      if (progress >= 1) {
-        frameRef.current = 0;
-        draw(to);
+      frameRef.current = 0;
+      const motion = motionRef.current;
+      if (!motion) return;
+      const time = now();
+      const to = cellRef.current.pose;
+      let pose: Pose;
+      if (motion.kind === 'swing') {
+        pose = blendPose(motion.from, to, (time - motion.start) / motion.ms);
+      } else {
+        pose = followPose(shownRef.current, to, time - motion.last);
+        motionRef.current = { kind: 'follow', last: time };
+      }
+      draw(pose);
+      if (pose === to) {
         arrive();
         return;
       }
-      draw(blendPose(from, to, progress));
       frameRef.current = window.requestAnimationFrame(step);
     };
     frameRef.current = window.requestAnimationFrame(step);
   }
 
-  function aimAtPointer(event: MouseEvent<HTMLDivElement>, pending: Pending) {
+  function aimAtPointer(event: MouseEvent<HTMLDivElement>, by: 'click' | 'drag') {
     const box = svgRef.current?.getBoundingClientRect();
     const point = box ? toViewBox(event.clientX, event.clientY, box) : null;
-    if (point) moveTo(aim(cellRef.current, point, 'pointer'), pending);
+    if (!point) return;
+    finishGrip();
+    const next = aim(cellRef.current, point, by);
+    if (by === 'click') moveTo(next, 'settle', 'swing');
+    else moveTo(next, null, 'follow');
   }
 
   // A finger dragging across the workbench is left to scroll the page: only a mouse or pen held down steers.
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === 'touch' || (event.buttons & 1) === 0) return;
-    aimAtPointer(event, null);
+    aimAtPointer(event, 'drag');
   }
 
   function nudgeBy(dx: number, dy: number) {
-    moveTo(nudge(cellRef.current, dx, dy), null);
+    finishGrip();
+    moveTo(nudge(cellRef.current, dx, dy), null, 'follow');
   }
 
-  // Gripping during a move finishes the move first, so the hand closes where it was going.
+  // Asked for during a move, it waits until the arm arrives, so the hand closes where it was going.
   function gripOrRelease() {
-    if (frameRef.current !== 0) {
-      stop();
-      draw(cellRef.current.pose);
-    }
-    pendingRef.current = null;
-    commit(toggleGrip(cellRef.current));
+    if (frameRef.current !== 0) pendingRef.current = 'toggle';
+    else commit(toggleGrip(cellRef.current));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -214,7 +257,9 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
   const arm = forward(shown);
   const { tip } = arm;
   const partSpot = cell.holding ? tip : cell.part;
-  const target = cell.target;
+  // The marker shows where the arm is going, and stays only when the arm could not get there.
+  const target = moving || !cell.reached ? cell.target : null;
+  const pile = trayParts(cell.placed);
 
   return (
     <section aria-labelledby={headingId} data-part="workbench" className="print:hidden">
@@ -234,7 +279,7 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
           aria-describedby={helpId}
           aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Space Enter"
           onKeyDown={onKeyDown}
-          onClick={(event) => aimAtPointer(event, 'settle')}
+          onClick={(event) => aimAtPointer(event, 'click')}
           onPointerMove={onPointerMove}
           className="cursor-crosshair select-none rounded-xl border border-gray-200 bg-white shadow-sm hover:border-accent-400 dark:border-gray-700 dark:bg-gray-800"
         >
@@ -255,11 +300,21 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
             <path d={FLOOR_PATH} strokeWidth={2} strokeLinecap="round" className={GUIDE} />
             <g data-part="tray" data-count={cell.placed} className={STRONG}>
               <path d={TRAY_PATH} {...LINE} strokeWidth={2.5} className={PANEL} />
-              {trayParts(cell.placed).map((spot) => (
-                <g key={spot.x} transform={`translate(${spot.x} ${spot.y})`}>
-                  <Nut />
-                </g>
-              ))}
+              {/* The newest part has a key of its own, so it falls in once from where it was let go (motion-safe). */}
+              {pile.map((spot, index) => {
+                const from = index === pile.length - 1 ? cell.droppedAt : null;
+                return (
+                  <g key={from ? `new-${cell.placed}` : spot.x} transform={`translate(${spot.x} ${spot.y})`}>
+                    <g
+                      data-part={from ? 'newest' : undefined}
+                      className={from ? 'motion-safe:animate-part-drop' : undefined}
+                      style={from ? dropFrom(from, spot) : undefined}
+                    >
+                      <Nut />
+                    </g>
+                  </g>
+                );
+              })}
             </g>
             <path d={PEDESTAL_PATH} {...LINE} strokeWidth={2.5} className={PANEL} />
             <path data-part="links" d={linkPath(arm)} {...LINE} strokeWidth={9} />
@@ -280,7 +335,14 @@ export default function RobotArm({ now = clock }: RobotArmProps) {
                 !cell.holding && 'motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in',
               )}
             >
-              <Nut />
+              {/* Every part after the first appears on the table as the last one goes in the tray. */}
+              <g
+                className={
+                  cell.placed > 0 ? 'origin-center [transform-box:fill-box] motion-safe:animate-note-in' : undefined
+                }
+              >
+                <Nut />
+              </g>
             </g>
             <path data-part="gripper" d={gripperPath(tip, cell.holding)} {...LINE} strokeWidth={2.5} />
             <Joint at={arm.shoulder} r={8} />
