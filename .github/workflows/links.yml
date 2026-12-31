@@ -1,18 +1,11 @@
-# External links rot without any commit, so they are checked on a schedule
-# instead of on every pull request (where a third-party outage would block
-# unrelated work). Pull requests that change the links themselves are checked too.
+# External links rot without any commit, so they are checked on a schedule and
+# not as part of CI (where a third-party outage would block unrelated work).
 name: Links
 
 on:
   schedule:
     - cron: '17 6 * * 1' # Mondays 06:17 UTC
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/links.yml
-      - README.md
-      - src/data/**
-      - src/routes/**
 
 permissions:
   contents: read

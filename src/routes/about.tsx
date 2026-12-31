@@ -8,6 +8,8 @@ import AboutHeader from '../components/about-header';
 import AboutSection from '../components/about-section';
 import SectionDivider from '../components/section-divider';
 import D20Roller from '../components/d20-roller';
+import SoundPad from '../components/sound-pad';
+import TrailProfile from '../components/trail-profile';
 import ExperienceList from '../components/experience-list';
 import ResumeProjects from '../components/resume-projects';
 import SkillGroups from '../components/skill-groups';
@@ -161,11 +163,15 @@ function RouteComponent() {
                 Outside of my professional work, I enjoy hiking, sound design, music, and tabletop games. I'm currently developing <span className="font-semibold">Campaign Master</span>&mdash;a companion application for game masters of tabletop roleplaying games&mdash;which exemplifies my passion for creating innovative solutions that blend technology with creative pursuits.
               </p>
               <D20Roller />
+              <SoundPad />
             </div>
-            <CaptionedImage src={butter_tasty} alt="Hiking Buttermilk Falls" caption="Hiking Buttermilk Falls" classNames={{
-              div: "w-fit max-w-full rotate-1 rounded-xl border border-gray-200 bg-white p-3 shadow-md dark:border-gray-700 dark:bg-gray-800 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:rotate-0 motion-safe:hover:scale-[1.02]",
-              div_img: "h-80 sm:h-96 w-auto max-w-full shadow-none",
-            }} />
+            <div>
+              <CaptionedImage src={butter_tasty} alt="Hiking Buttermilk Falls" caption="Hiking Buttermilk Falls" classNames={{
+                div: "w-fit max-w-full rotate-1 rounded-xl border border-gray-200 bg-white p-3 shadow-md dark:border-gray-700 dark:bg-gray-800 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:rotate-0 motion-safe:hover:scale-[1.02]",
+                div_img: "h-80 sm:h-96 w-auto max-w-full shadow-none",
+              }} />
+              <TrailProfile />
+            </div>
           </div>
         </AboutSection>
 
