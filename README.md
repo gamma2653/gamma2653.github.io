@@ -29,6 +29,8 @@ A collection of applications and tools I've built:
 - **[BlockHider](https://github.com/gamma2653/BlockHider)** - A Minecraft plugin that adds hide-and-seek gameplay, built with Java and the Spigot/Bukkit API
 - **[TCAT Service Journal](https://github.com/gamma2653/TCAT_Service_Journal)** - A data analysis framework for transit bus activity patterns using Python and ETL pipelines
 
+At the end of the page is a small puzzle, *Light the lamp*: flip the switches of a logic circuit, watch the signal run through its gates, and find the setting that lights the lamp. It has six levels, from a single AND gate to a board of crossed wires.
+
 ### Robotics Projects
 
 My work with [Cornell Cup Robotics](https://github.com/cornell-cup) and professional robotics experience:
