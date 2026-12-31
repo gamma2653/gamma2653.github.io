@@ -100,6 +100,7 @@ export default function CircuitPuzzle() {
   const lit = now[last.id];
   const lampChanged = lit !== before[last.id];
   const lampArrives = { animationDelay: `${lampDelay(level)}ms` };
+  const rays = radialTicks(LAMP_X, last.y, LAMP_RADIUS + 3, LAMP_RADIUS + 6, RAY_ANGLES);
   const next = nextUnsolved(game);
 
   function goOn() {
@@ -136,7 +137,7 @@ export default function CircuitPuzzle() {
               <CheckIcon
                 aria-hidden="true"
                 data-part="level-solved"
-                className={clsx('size-4', ARRIVE)}
+                className={clsx('size-4', game.justSolved && index === game.level && ARRIVE)}
                 style={lampArrives}
               />
             )}
@@ -231,12 +232,7 @@ export default function CircuitPuzzle() {
                   className={clsx(dotFill(lit), stroke(lit))}
                 />
                 {lit && (
-                  <path
-                    d={radialTicks(LAMP_X, last.y, LAMP_RADIUS + 3, LAMP_RADIUS + 6, RAY_ANGLES)}
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    className={stroke(true)}
-                  />
+                  <path d={rays} strokeWidth={2} strokeLinecap="round" className={stroke(true)} />
                 )}
                 {lit && lampChanged && (
                   <circle
@@ -253,6 +249,18 @@ export default function CircuitPuzzle() {
                   />
                 )}
               </g>
+            )}
+            {/* The rays of a lamp going dark stay until the signal gets there, then fade out. */}
+            {!lit && lampChanged && (
+              <path
+                key={`rays-${game.moves}`}
+                d={rays}
+                strokeWidth={2}
+                strokeLinecap="round"
+                data-part="lamp-rays-out"
+                className={clsx(stroke(true), 'opacity-0', ARRIVE)}
+                style={{ ...lampArrives, animationDirection: 'reverse' }}
+              />
             )}
           </svg>
 
@@ -309,7 +317,11 @@ export default function CircuitPuzzle() {
             <button
               type="button"
               onClick={goOn}
-              className={clsx('cursor-pointer rounded-md border px-3 py-2 text-sm font-semibold', FILLED, ARRIVE)}
+              className={clsx(
+                'cursor-pointer rounded-md border px-3 py-2 text-sm font-semibold',
+                FILLED,
+                game.justSolved && ARRIVE,
+              )}
               style={lampArrives}
             >
               {next === null ? 'Play again from level 1' : 'Next level'}

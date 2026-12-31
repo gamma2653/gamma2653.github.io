@@ -37,6 +37,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await expect(status).toHaveText('Switch B is on. The lamp is lit! Solved in 2 flips, the fewest it takes.');
       if (reducedMotion === 'reduce') await expect(circuit.locator('[data-part="lamp-ring"]')).toBeHidden();
 
+      // Switched off again, the lamp goes dark and its rays go out with it.
+      await toggle('B').click();
+      await expect(circuit).toHaveAttribute('data-lit', 'false');
+      await expect(circuit.locator('[data-part="lamp-rays-out"]')).toHaveCSS('opacity', '0');
+
       await puzzle.getByRole('button', { name: 'Next level' }).click();
       await expect(puzzle.getByRole('heading', { name: 'Level 2: Say no' })).toBeVisible();
       await expect(toggle('A')).toBeFocused();

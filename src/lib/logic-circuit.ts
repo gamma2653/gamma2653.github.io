@@ -363,6 +363,8 @@ export type Game = {
   moves: number;
   /** Which levels have been solved. */
   solved: readonly boolean[];
+  /** True when the last move solved its level for the first time, so its marks arrive with the signal. */
+  justSolved: boolean;
   /** The line to announce. */
   note: string;
 };
@@ -379,6 +381,7 @@ export function newGame(): Game {
     flips: 0,
     moves: 0,
     solved: LEVELS.map(() => false),
+    justSolved: false,
     note: '',
   };
 }
@@ -406,6 +409,7 @@ export function flip(game: Game, index: number): Game {
     flips,
     moves: game.moves + 1,
     solved,
+    justSolved: lit && !game.solved[game.level],
     note: `Switch ${level.inputs[index].id} is ${switches[index] ? 'on' : 'off'}. ${lamp}`,
   };
 }
@@ -420,6 +424,7 @@ export function openLevel(game: Game, level: number): Game {
     before: allOff(level),
     flips: 0,
     moves: game.moves + 1,
+    justSolved: false,
     note: `Level ${level + 1}, ${LEVELS[level].name}. Every switch is off.`,
   };
 }

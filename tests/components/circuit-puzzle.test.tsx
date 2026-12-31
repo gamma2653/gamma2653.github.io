@@ -92,6 +92,39 @@ describe('CircuitPuzzle', () => {
     expect(button('Next level')).toBeInTheDocument();
   });
 
+  test('fades the check mark and Next level in only when the level is first solved', () => {
+    const { container, toggle, button } = renderPuzzle();
+    const arrive = 'motion-safe:animate-signal-in';
+    const check = () => container.querySelector('[data-part="level-solved"]');
+    solveLevel(0);
+    expect(button('Next level')).toHaveClass(arrive);
+    expect(check()).toHaveClass(arrive);
+
+    // Dark and lit again: both were there already.
+    fireEvent.click(toggle('B'));
+    fireEvent.click(toggle('B'));
+    expect(button('Next level')).not.toHaveClass(arrive);
+    expect(check()).not.toHaveClass(arrive);
+
+    // Coming back to a solved level offers the next one at once.
+    fireEvent.click(button('Level 2'));
+    fireEvent.click(button('Level 1, solved'));
+    expect(button('Next level')).not.toHaveClass(arrive);
+  });
+
+  test('lets the rays go out with the lamp', () => {
+    const { drawing, toggle } = renderPuzzle();
+    const raysOut = () => drawing.querySelector('[data-part="lamp-rays-out"]');
+    solveLevel(0);
+    expect(raysOut()).toBeNull();
+    fireEvent.click(toggle('B'));
+    expect(drawing).toHaveAttribute('data-lit', 'false');
+    // Invisible at rest, so nothing is left under reduced motion.
+    expect(raysOut()).toHaveClass('opacity-0', 'motion-safe:animate-signal-in');
+    fireEvent.click(toggle('A'));
+    expect(raysOut()).toBeNull();
+  });
+
   test('can be played to the end and again', () => {
     const { status, button, toggle } = renderPuzzle();
     LEVELS.forEach((level, index) => {

@@ -107,6 +107,36 @@ describe('levels', () => {
     expect(LEVELS.map(fewestFlips)).toEqual([2, 1, 2, 2, 2, 3]);
   });
 
+  test('light the lamp exactly when their circuit, written out by hand, says so', () => {
+    // One expression per level, using none of the module's own gates or solver.
+    const lights: ((a: boolean, b: boolean, c: boolean, d: boolean) => boolean)[] = [
+      (a, b) => a && b,
+      (a, b) => a && !b,
+      (a, b, c) => a !== b && b && c,
+      (a, b, c) => (a || b) && !(b && c) && c,
+      (a, b, c, d) => a !== b && !b && !c && c !== d,
+      (a, b, c, d) => a && c && b !== c && b !== d,
+    ];
+    expect(lights).toHaveLength(LEVELS.length);
+    const either = [false, true];
+    LEVELS.forEach((level, index) => {
+      for (const a of either) {
+        for (const b of either) {
+          for (const c of either) {
+            for (const d of either) {
+              const switches = [a, b, c, d].slice(0, level.inputs.length);
+              expect([level.name, switches, lampLit(level, switches)]).toEqual([
+                level.name,
+                switches,
+                lights[index](a, b, c, d),
+              ]);
+            }
+          }
+        }
+      }
+    });
+  });
+
   for (const level of LEVELS) {
     describe(level.name, () => {
       test('is wired from switches and earlier gates, and every one of them is used', () => {
@@ -228,6 +258,16 @@ describe('game', () => {
     game = flip(game, 1);
     expect(game.note).toBe('Switch B is off. The lamp goes dark.');
     expect(game.solved[0]).toBe(true);
+  });
+
+  test('knows the move that first solved a level from later ones', () => {
+    const solved = solve(newGame());
+    expect(solved.justSolved).toBe(true);
+    const dark = flip(solved, 1);
+    expect(dark.justSolved).toBe(false);
+    // Lit again, but it was solved before.
+    expect(flip(dark, 1).justSolved).toBe(false);
+    expect(openLevel(solved, 1).justSolved).toBe(false);
   });
 
   test('ignores a switch or a level that is not there', () => {
