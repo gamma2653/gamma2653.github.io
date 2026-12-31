@@ -252,7 +252,10 @@ export type Workcell = {
   said: number;
 };
 
-/** A click (or tap) works the gripper by itself on arrival (`settle`); a drag and a key leave that to the visitor. */
+/**
+ * A click (or tap, or the end of a drag) works the gripper by itself on
+ * arrival (`settle`); a drag under way and a key leave that to the visitor.
+ */
 export type AimSource = 'click' | 'drag' | 'key';
 
 /** Where the part waits after `placed` parts have gone in the tray. */
@@ -288,11 +291,16 @@ function say(cell: Workcell, note: string): Workcell {
   return { ...cell, note, said: cell.said + 1 };
 }
 
-/** After a move: say it once when the fingers come over the part, or over the tray with the part; else nothing. */
+/** What the gripper can do where the fingers are: over the part, or over the tray with the part; else ''. */
+function cueFor(cell: Workcell): string {
+  if (!cell.holding && canGrip(cell.tip, cell.part)) return OVER_PART_NOTE;
+  if (cell.holding && isOverTray(cell.tip)) return OVER_TRAY_NOTE;
+  return '';
+}
+
+/** After a move: say the cue once when it becomes true, and clear the line when there is none. */
 function withCue(cell: Workcell): Workcell {
-  let cue = '';
-  if (!cell.holding && canGrip(cell.tip, cell.part)) cue = OVER_PART_NOTE;
-  else if (cell.holding && isOverTray(cell.tip)) cue = OVER_TRAY_NOTE;
+  const cue = cueFor(cell);
   if (cue === cell.note) return cell;
   return cue === '' ? { ...cell, note: '' } : say(cell, cue);
 }
@@ -300,11 +308,16 @@ function withCue(cell: Workcell): Workcell {
 /**
  * Sends the fingertips toward `target`. A click or a drag may ask for a point
  * out of reach (the arm stretches toward it and says so); a key never leaves
- * the reachable area, and says when it is at the edge. A click gets no cue to
- * grip or release, because it does that itself when the arm arrives.
+ * the reachable area, and says when it is at the edge, unless the same move
+ * brought it over the part or the tray: that is said first. A click gets no
+ * cue to grip or release, because it does that itself when the arm arrives;
+ * one near the part goes to the part's centre, so the fingers close around it.
+ * `held` is for a stream of events (a drag, a held-down key): the same words
+ * are then said once, not at every event.
  */
-export function aim(cell: Workcell, target: XY, by: AimSource): Workcell {
-  const bounded = clampToBounds(target);
+export function aim(cell: Workcell, target: XY, by: AimSource, held = by === 'drag'): Workcell {
+  const inside = clampToBounds(target);
+  const bounded = by === 'click' && !cell.holding && canGrip(inside, cell.part) ? cell.part : inside;
   const result = reach(bounded);
   const moved: Workcell = {
     ...cell,
@@ -313,26 +326,29 @@ export function aim(cell: Workcell, target: XY, by: AimSource): Workcell {
     target: by === 'key' ? null : bounded,
     reached: by === 'key' || result.reached,
   };
+  const tell = (note: string) => (held && cell.note === note ? moved : say(moved, note));
   if (by === 'key') {
     const clipped = Math.abs(bounded.x - target.x) > 0.01 || Math.abs(bounded.y - target.y) > 0.01;
-    if (clipped || !result.reached) return say(moved, EDGE_NOTE);
+    const cue = cueFor(moved);
+    const arrived = cue !== '' && cue !== cueFor(cell);
+    if ((clipped || !result.reached) && !arrived) return tell(EDGE_NOTE);
   } else if (!result.reached) {
-    return say(moved, OUT_OF_REACH_NOTE);
+    return tell(OUT_OF_REACH_NOTE);
   }
   if (by === 'click') return { ...moved, note: '' };
   return withCue(moved);
 }
 
-/** One key press or arrow button: moves the fingertips by (dx, dy) from where they are going. */
-export function nudge(cell: Workcell, dx: number, dy: number): Workcell {
-  return aim(cell, { x: cell.tip.x + dx, y: cell.tip.y + dy }, 'key');
+/** One key press (`held` for its repeats) or arrow button: moves the fingertips by (dx, dy) from where they are going. */
+export function nudge(cell: Workcell, dx: number, dy: number, held = false): Workcell {
+  return aim(cell, { x: cell.tip.x + dx, y: cell.tip.y + dy }, 'key', held);
 }
 
-/** Where a part let go over the table comes to rest: under the fingers, but beside the pedestal rather than on it. */
+/** Where a part let go over the table comes to rest: under the fingers, but beside the pedestal and the tray's wall. */
 export function restingX(x: number): number {
   const { left, right } = PEDESTAL;
   if (x > left - PART_HALF && x < right + PART_HALF) return x - left < right - x ? left - PART_HALF : right + PART_HALF;
-  return clamp(x, BOUNDS.left, BOUNDS.right);
+  return clamp(x, BOUNDS.left, TRAY.left - PART_HALF);
 }
 
 function grip(cell: Workcell): Workcell {

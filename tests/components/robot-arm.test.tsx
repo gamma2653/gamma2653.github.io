@@ -201,6 +201,66 @@ describe('RobotArm', () => {
     expect(art).toHaveAttribute('data-tip', '200 120');
   });
 
+  test('the part can be dragged to the tray: pressing on it picks it up, letting go drops it in', () => {
+    const { app, art, part, status } = renderArm();
+    fireEvent.pointerDown(app, { pointerType: 'mouse', button: 0, buttons: 1, clientX: PART.x, clientY: PART.y });
+    expect(art).toHaveAttribute('data-holding', 'true');
+    fireEvent.pointerMove(app, { pointerType: 'mouse', buttons: 1, clientX: TRAY_SPOT.x, clientY: TRAY_SPOT.y });
+    expect(art).toHaveAttribute('data-tip', `${TRAY_SPOT.x} ${TRAY_SPOT.y}`);
+    expect(part('tray')).toHaveAttribute('data-count', '0');
+    fireEvent.click(app, { clientX: TRAY_SPOT.x, clientY: TRAY_SPOT.y });
+    expect(part('tray')).toHaveAttribute('data-count', '1');
+    expect(status).toHaveTextContent(placedNote(1));
+  });
+
+  test('a plain press and click on the part picks it up once and keeps saying so', () => {
+    const { app, art, clickAt, status } = renderArm();
+    fireEvent.pointerDown(app, { pointerType: 'mouse', button: 0, buttons: 1, clientX: PART.x, clientY: PART.y });
+    fireEvent.pointerMove(app, { pointerType: 'mouse', buttons: 1, clientX: PART.x + 1, clientY: PART.y });
+    clickAt(PART);
+    expect(art).toHaveAttribute('data-holding', 'true');
+    expect(art).toHaveAttribute('data-tip', `${PART.x} ${PART.y}`);
+    expect(status).toHaveTextContent(GRIPPED_NOTE);
+  });
+
+  test('a finger going down on the part does nothing until it is a tap', () => {
+    const { app, art } = renderArm();
+    fireEvent.pointerDown(app, { pointerType: 'touch', button: 0, buttons: 1, clientX: PART.x, clientY: PART.y });
+    expect(art).toHaveAttribute('data-tip', REST);
+    expect(art).toHaveAttribute('data-holding', 'false');
+  });
+
+  test('with motion, a quick drag from the part to the tray still picks it up first', () => {
+    stubFrames();
+    setReducedMotion(false);
+    const { app, art, part } = renderArm();
+    fireEvent.pointerDown(app, { pointerType: 'mouse', button: 0, buttons: 1, clientX: PART.x, clientY: PART.y });
+    fireEvent.pointerMove(app, { pointerType: 'mouse', buttons: 1, clientX: TRAY_SPOT.x, clientY: TRAY_SPOT.y });
+    fireEvent.click(app, { clientX: TRAY_SPOT.x, clientY: TRAY_SPOT.y });
+    runFrames(1000);
+    expect(art).toHaveAttribute('data-holding', 'true');
+    expect(art).toHaveAttribute('data-tip', `${PART.x} ${PART.y}`);
+    expect(art).toHaveAttribute('data-state', 'moving');
+    runFrames(1000);
+    expect(art).toHaveAttribute('data-holding', 'false');
+    expect(art).toHaveAttribute('data-state', 'still');
+    expect(part('tray')).toHaveAttribute('data-count', '1');
+    expect(frames.size).toBe(0);
+  });
+
+  test('a click on the tray while the arm is on its way to the part waits for the part', () => {
+    stubFrames();
+    setReducedMotion(false);
+    const { clickAt, part } = renderArm();
+    clickAt(PART);
+    runFrames(100);
+    clickAt(TRAY_SPOT);
+    runFrames(1000);
+    runFrames(1000);
+    expect(part('tray')).toHaveAttribute('data-count', '1');
+    expect(frames.size).toBe(0);
+  });
+
   test('a part let go over the table falls, under motion-safe only', () => {
     const { bench, clickAt, part } = renderArm();
     clickAt(PART);

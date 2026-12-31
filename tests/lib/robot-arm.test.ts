@@ -360,6 +360,39 @@ describe('the workbench', () => {
     expect(away.note).toBe('');
   });
 
+  test('a key that arrives over the part at the edge says the part first, then the edge', () => {
+    const above = aim(startWorkcell(), { x: PART.x, y: ON_TABLE - 22 }, 'drag');
+    expect(above.note).toBe('');
+    const over = nudge(above, 0, BIG_STEP);
+    expect(over.tip.y).toBeCloseTo(ON_TABLE, 1);
+    expect(over.note).toBe(OVER_PART_NOTE);
+    expect(nudge(over, 0, BIG_STEP).note).toBe(EDGE_NOTE);
+  });
+
+  test('a drag out of reach and a held key at the edge say so once; a new press says it again', () => {
+    const far = aim(startWorkcell(), { x: 12, y: 12 }, 'drag');
+    expect(far.note).toBe(OUT_OF_REACH_NOTE);
+    const farther = aim(far, { x: 10, y: 10 }, 'drag');
+    expect(farther).toMatchObject({ note: OUT_OF_REACH_NOTE, said: far.said, target: { x: 10, y: 10 } });
+
+    const low = aim(startWorkcell(), { x: 204, y: ON_TABLE }, 'drag');
+    const edge = nudge(low, 0, STEP);
+    expect(edge.note).toBe(EDGE_NOTE);
+    expect(nudge(edge, 0, STEP, true).said).toBe(edge.said);
+    expect(nudge(edge, 0, STEP).said).toBe(edge.said + 1);
+  });
+
+  test('a click near the part goes to its centre; with a part in hand it goes where it was asked', () => {
+    const beside = { x: PART.x + 9, y: ON_TABLE - 6 };
+    expect(distance(aim(startWorkcell(), beside, 'click').tip, PART)).toBeLessThan(0.02);
+    expect(distance(aim(holdingPart(), beside, 'click').tip, beside)).toBeLessThan(0.02);
+  });
+
+  test('a part let go just before the tray rests beside its wall', () => {
+    expect(restingX(TRAY.left - 1)).toBe(TRAY.left - PART_HALF);
+    expect(restingX(210)).toBe(210);
+  });
+
   test('placedNote counts the parts and marks every tenth', () => {
     expect(placedNote(1)).toBe('1 part placed. Another one is waiting on the table.');
     expect(placedNote(2)).toBe('2 parts placed.');

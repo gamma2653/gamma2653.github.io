@@ -79,6 +79,15 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       else expect(states).toContain('moving');
     });
 
+    test('the part can be dragged to the tray with a mouse', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'a finger dragging scrolls the page instead');
+      const { art, bench, status } = await openWorkbench(page);
+      await art.dragTo(art, { sourcePosition: await on(art, PART), targetPosition: await on(art, TRAY) });
+      await expect(status).toHaveText(/^1 part placed/);
+      await expect(bench.getByText('In the tray: 1')).toBeVisible();
+      await expect(art).toHaveAttribute('data-holding', 'false');
+    });
+
     test('rests where it was sent: nothing moves on its own', async ({ page }) => {
       const { art } = await openWorkbench(page);
       await clickAt(art, { x: 120, y: 90 });
