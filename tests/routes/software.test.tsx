@@ -41,10 +41,10 @@ describe('Software Route (/software)', () => {
     expect(main.getByRole('heading', { level: 1, name: 'Software' })).toBeInTheDocument();
   });
 
-  test('orders the sections: Featured, More projects, Earlier work', async () => {
+  test('orders the sections: Featured, More projects, Earlier work, then the puzzle', async () => {
     const main = await renderMain('/software');
     const sections = main.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(sections).toEqual(['Featured', 'More projects', 'Earlier work']);
+    expect(sections).toEqual(['Featured', 'More projects', 'Earlier work', 'Light the lamp']);
   });
 
   test('opens with Campaign Master and Habitica-Resync as case studies', async () => {
@@ -140,10 +140,18 @@ describe('Software Route (/software)', () => {
     }
   });
 
-  test('separates More projects and Earlier work with the shared divider', async () => {
+  test('ends with the circuit puzzle, ready to play', async () => {
+    const main = await renderMain('/software');
+    const puzzle = main.getByRole('region', { name: 'Light the lamp' });
+    expect(puzzle.nextElementSibling).toBeNull();
+    expect(within(puzzle).getAllByRole('switch')).toHaveLength(2);
+  });
+
+  test('separates More projects, Earlier work and the puzzle with the shared divider', async () => {
     await renderMain('/software');
     const dividers = screen.getByRole('main').querySelectorAll('[data-part="section-divider"]');
-    expect(dividers).toHaveLength(2);
+    expect(dividers).toHaveLength(3);
+    expect(screen.getByRole('region', { name: 'Light the lamp' }).firstElementChild).toBe(dividers[2]);
     const earlier = screen.getByRole('region', { name: 'Earlier work' });
     expect(earlier.firstElementChild).toBe(dividers[1]);
   });

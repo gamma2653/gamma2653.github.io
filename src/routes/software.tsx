@@ -4,6 +4,7 @@ import Page from '../components/page';
 import PageHeader from '../components/page-header';
 import ProjectGrid from '../components/project-grid';
 import CaseStudyCard from '../components/case-study';
+import CircuitPuzzle from '../components/circuit-puzzle';
 import EarlierWork from '../components/earlier-work';
 import SectionDivider from '../components/section-divider';
 import { caseStudiesByCategory, caseStudyProjectIds } from '../data/case-studies';
@@ -34,6 +35,8 @@ function RouteComponent() {
       <ProjectGrid projects={standardProjects('software', caseStudyProjectIds('software'))} />
 
       <EarlierWork projects={earlierProjects('software')} />
+
+      <CircuitPuzzle />
     </Page>
   )
 }
