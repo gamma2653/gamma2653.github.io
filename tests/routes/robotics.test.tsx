@@ -44,7 +44,7 @@ describe('Robotics Route (/robotics)', () => {
   test('orders the sections: case study, employer block, remaining projects', async () => {
     const main = await renderMain('/robotics');
     const sections = main.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(sections).toEqual(['Featured', 'aRoboticsCompany', 'More projects']);
+    expect(sections).toEqual(['Featured', 'aRoboticsCompany', 'More projects', 'Workbench']);
   });
 
   test('opens with the C1C0 case study', async () => {
@@ -108,10 +108,19 @@ describe('Robotics Route (/robotics)', () => {
   test('separates its sections with the shared divider', async () => {
     const main = await renderMain('/robotics');
     const dividers = screen.getByRole('main').querySelectorAll('[data-part="section-divider"]');
-    expect(dividers).toHaveLength(2);
+    expect(dividers).toHaveLength(3);
     for (const divider of dividers) {
       expect(divider).toHaveAttribute('aria-hidden', 'true');
     }
     expect(dividers[1].nextElementSibling).toBe(main.getByRole('heading', { level: 2, name: 'More projects' }));
+  });
+
+  test('ends with the workbench: a robot arm to drive, after the projects', async () => {
+    const main = await renderMain('/robotics');
+    const bench = main.getByRole('region', { name: 'Workbench' });
+    expect(within(bench).getByRole('application', { name: 'Robot arm' })).toBeInTheDocument();
+    expect(within(bench).getByRole('button', { name: 'Grip' })).toBeInTheDocument();
+    const dividers = screen.getByRole('main').querySelectorAll('[data-part="section-divider"]');
+    expect(dividers[2].nextElementSibling).toBe(bench);
   });
 });

@@ -193,6 +193,8 @@
   /* About's sound pad (src/components/sound-pad.tsx): a ring leaves the key played, and the note lands on the staff. */
   --animate-pad-ring: pad-ring 500ms ease-out both;
   --animate-note-in: note-in 250ms ease-out backwards;
+  /* The Robotics workbench (src/components/robot-arm.tsx): a part falls from the gripper into the tray. */
+  --animate-part-drop: part-drop 350ms ease-in backwards;
 
   /* Draws a path that has pathLength="1" from start to end. */
   @keyframes trace-draw {
@@ -275,6 +277,16 @@
     to {
       opacity: 0;
       transform: scale(1.35);
+    }
+  }
+
+  /* From --drop-x / --drop-y (where it was let go) to where it lies. */
+  @keyframes part-drop {
+    from {
+      transform: translate(var(--drop-x, 0px), var(--drop-y, 0px));
+    }
+    to {
+      transform: none;
     }
   }
 
