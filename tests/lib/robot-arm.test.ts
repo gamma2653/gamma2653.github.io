@@ -121,7 +121,9 @@ describe('reach', () => {
       if (!result.reached) continue;
       reached += 1;
       const arm = forward(result.pose);
-      expect(distance(arm.tip, target)).toBeLessThan(0.02);
+      // A target a hair past the reach counts as reached; the fingertips stop short by just that much.
+      const short = Math.max(0, d - MAX_REACH);
+      expect(Math.abs(distance(arm.tip, target) - short)).toBeLessThan(0.02);
       expect(Math.abs(arm.wrist.x - arm.tip.x)).toBeLessThan(0.02);
       expect(arm.tip.y - arm.wrist.y).toBeCloseTo(HAND, 1);
     }

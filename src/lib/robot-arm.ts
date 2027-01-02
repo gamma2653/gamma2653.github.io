@@ -66,6 +66,7 @@ export const FOLLOW_DEGREES_PER_MS = 0.5;
 /** Following ends this near the target, in degrees. */
 const FOLLOW_CLOSE = 0.2;
 
+/** A target counts as reached when the fingertips stop less than this from it: too little to see. */
 const REACH_TOLERANCE = 0.5;
 const DEG = 180 / Math.PI;
 
